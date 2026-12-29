@@ -2435,6 +2435,7 @@
                             window.google.accounts.id.initialize({
                                 client_id: GOOGLE_WEB_CLIENT_ID,
                                 use_fedcm_for_button: true,
+                                use_fedcm_for_prompt: true,
                                 callback: async response => {
                                     try {
                                         const credential = auth.GoogleAuthProvider.credential(response.credential);
@@ -2458,6 +2459,7 @@
                                 width: 320
                             });
                         }
+                        window.google.accounts.id.prompt();
                         adminDialog.showModal();
                     }
                 } catch (error) {
