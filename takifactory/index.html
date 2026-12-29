@@ -2350,28 +2350,6 @@ function smoothBeltElevation(routeBelts, startAtMachine = true, endAtMachine = t
       if (next) b.y = Math.max(b.y, next.y - 0.32);
     }
 
-    function previewBeltElevation(routeBelts, startAtMachine, endAtMachine) {
-      if (!routeBelts.length) return;
-      const startY = startAtMachine
-        ? (routeBelts[0].portY || routeBelts[0].y)
-        : beltGroundHeight(routeBelts[0]) + 0.14;
-      const endY = endAtMachine
-        ? (routeBelts.at(-1).portY || routeBelts.at(-1).y)
-        : beltGroundHeight(routeBelts.at(-1)) + 0.14;
-      for (let i = 0; i < routeBelts.length; i++) {
-        const k = routeBelts.length === 1 ? 0 : i / (routeBelts.length - 1);
-        const ground = beltGroundHeight(routeBelts[i]) + 0.14;
-        routeBelts[i].y = Math.max(ground, THREE.MathUtils.lerp(startY, endY, k), routeBelts[i].portY || 0);
-      }
-      for (let i = 0; i < routeBelts.length; i++) {
-        const prevY = routeBelts[Math.max(0, i - 1)].y;
-        const nextY = routeBelts[Math.min(routeBelts.length - 1, i + 1)].y;
-        const distance = i === 0 || i === routeBelts.length - 1 ? 1 : 2;
-        routeBelts[i].slope = Math.atan2(nextY - prevY, distance);
-        routeBelts[i].supportVisible = i === 0 || i === routeBelts.length - 1 || i % 5 === 0
-          || (i > 0 && i < routeBelts.length - 1 && routeBelts[i - 1].rot !== routeBelts[i].rot);
-      }
-    }
   }
   for (const b of routeBelts) {
     b.slope = 0;
@@ -2389,6 +2367,29 @@ function smoothBeltElevation(routeBelts, startAtMachine = true, endAtMachine = t
       && (routeBelts[i - 1].rot !== routeBelts[i].rot);
     routeBelts[i].supportVisible = i === 0 || i === routeBelts.length - 1 || i % 5 === 0 || turn;
     rebuildBeltSupports(routeBelts[i]);
+  }
+}
+
+function previewBeltElevation(routeBelts, startAtMachine, endAtMachine) {
+  if (!routeBelts.length) return;
+  const startY = startAtMachine
+    ? (routeBelts[0].portY || routeBelts[0].y)
+    : beltGroundHeight(routeBelts[0]) + 0.14;
+  const endY = endAtMachine
+    ? (routeBelts.at(-1).portY || routeBelts.at(-1).y)
+    : beltGroundHeight(routeBelts.at(-1)) + 0.14;
+  for (let i = 0; i < routeBelts.length; i++) {
+    const k = routeBelts.length === 1 ? 0 : i / (routeBelts.length - 1);
+    const ground = beltGroundHeight(routeBelts[i]) + 0.14;
+    routeBelts[i].y = Math.max(ground, THREE.MathUtils.lerp(startY, endY, k), routeBelts[i].portY || 0);
+  }
+  for (let i = 0; i < routeBelts.length; i++) {
+    const prevY = routeBelts[Math.max(0, i - 1)].y;
+    const nextY = routeBelts[Math.min(routeBelts.length - 1, i + 1)].y;
+    const distance = i === 0 || i === routeBelts.length - 1 ? 1 : 2;
+    routeBelts[i].slope = Math.atan2(nextY - prevY, distance);
+    routeBelts[i].supportVisible = i === 0 || i === routeBelts.length - 1 || i % 5 === 0
+      || (i > 0 && i < routeBelts.length - 1 && routeBelts[i - 1].rot !== routeBelts[i].rot);
   }
 }
 
