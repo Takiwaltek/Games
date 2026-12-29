@@ -33,6 +33,12 @@ Le workflow `.github/workflows/pages.yml` publie le dépôt sur GitHub Pages :
 
 Avant la publication, `scripts/fetch-steam-news.mjs` génère le fil des nouveautés Steam.
 
+## Administration du tchat
+
+Le bouton **Administration** sur la page d’accueil permet à `private-admin-address` de se connecter avec Google et de supprimer les messages. Le fournisseur Google doit être activé dans Firebase Authentication.
+
+Pour protéger réellement la suppression côté serveur, publier `firebase-database.rules.json` dans les règles Realtime Database de Firebase. Seul le compte Google administrateur vérifié est alors autorisé à supprimer.
+
 ## Tester en local
 
 Lance un serveur statique à la racine du dépôt plutôt que d'ouvrir `index.html` directement, car le chargement du fil Steam peut échouer sur un fichier local.

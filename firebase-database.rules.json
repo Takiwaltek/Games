@@ -1,0 +1,11 @@
+{
+  "rules": {
+    "chat": {
+      ".read": true,
+      "$message": {
+        ".write": "!data.exists() || (auth != null && auth.token.email_verified == true && auth.token.email == 'private-admin-address' && !newData.exists())",
+        ".validate": "newData.hasChildren(['name', 'text', 'time']) && newData.child('name').isString() && newData.child('name').val().length >= 2 && newData.child('name').val().length <= 20 && newData.child('text').isString() && newData.child('text').val().length >= 1 && newData.child('text').val().length <= 300 && newData.child('time').isNumber()"
+      }
+    }
+  }
+}
