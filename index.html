@@ -834,13 +834,21 @@
         }
 
         .chat-msg strong {
+            flex: 0 0 auto;
             color: var(--accent);
         }
 
+        .chat-msg > span {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+
         .chat-msg time {
+            flex: 0 0 auto;
             margin-left: 2px;
             color: var(--muted);
             font-size: 0.75rem;
+            white-space: nowrap;
         }
 
         .chat-msg-delete {
