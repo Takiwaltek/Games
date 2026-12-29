@@ -35,13 +35,15 @@ Avant la publication, `scripts/fetch-steam-news.mjs` génère le fil des nouveau
 
 ## Administration du tchat
 
-Le bouton **Administration** sur la page d’accueil permet à `private-admin-address` de se connecter avec Google et de supprimer les messages. Dans Firebase :
+Le bouton **Administration** permet au compte autorisé de se connecter avec Google et de modifier ou supprimer les messages. Aucune donnée de connexion n’est stockée dans ce dépôt.
+
+Dans Firebase :
 
 1. ouvrir **Authentication** une première fois pour initialiser le service ;
 2. ouvrir **Méthode de connexion**, activer **Google** et choisir le compte d’assistance ;
 3. ajouter `takiwaltek.github.io` dans **Authentication → Settings → Authorized domains** s’il n’y figure pas.
 
-Pour protéger réellement la suppression côté serveur, publier `firebase-database.rules.json` dans les règles Realtime Database de Firebase. Seul le compte Google administrateur vérifié est alors autorisé à supprimer.
+Les permissions d’administration sont définies uniquement dans les règles privées de Realtime Database. Les identifiants nécessaires au fonctionnement du SDK web Firebase sont publics par conception et ne donnent aucun accès administrateur.
 
 ## Tester en local
 

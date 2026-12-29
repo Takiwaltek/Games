@@ -2260,7 +2260,6 @@
         let pseudo = localStorage.getItem('chat-pseudo') || '';
         let isChatAdmin = false;
         let lastSent = 0;
-        const ADMIN_EMAIL = 'private-admin-address';
         const GOOGLE_WEB_CLIENT_ID = '803452840621-hgmldo23b79uvdn8aom89643h5e98v35.apps.googleusercontent.com';
 
         function normalize(s) {
@@ -2415,8 +2414,17 @@
                 });
             });
 
-            auth.onAuthStateChanged(firebaseAuth, user => {
-                isChatAdmin = Boolean(user && user.email?.toLowerCase() === ADMIN_EMAIL);
+            auth.onAuthStateChanged(firebaseAuth, async user => {
+                isChatAdmin = false;
+                if (user) {
+                    try {
+                        const probeRef = db.ref(database, 'adminProbe/' + user.uid);
+                        await db.set(probeRef, true);
+                        isChatAdmin = true;
+                    } catch {
+                        isChatAdmin = false;
+                    }
+                }
                 adminBtn.textContent = isChatAdmin ? 'Déconnexion admin' : 'Administration';
                 logEl.querySelectorAll('.chat-msg-action').forEach(button => {
                     button.hidden = !isChatAdmin;
@@ -2439,11 +2447,7 @@
                                 callback: async response => {
                                     try {
                                         const credential = auth.GoogleAuthProvider.credential(response.credential);
-                                        const result = await auth.signInWithCredential(firebaseAuth, credential);
-                                        if (result.user.email?.toLowerCase() !== ADMIN_EMAIL) {
-                                            await auth.signOut(firebaseAuth);
-                                            showError('Ce compte Google n’est pas administrateur du tchat.');
-                                        }
+                                        await auth.signInWithCredential(firebaseAuth, credential);
                                     } catch (error) {
                                         console.error('Erreur de connexion Google :', error);
                                         showError(`Connexion Google impossible (${error?.code || 'erreur inconnue'}).`);
