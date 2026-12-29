@@ -2356,8 +2356,15 @@
                             showError('Ce compte Google n’est pas administrateur du tchat.');
                         }
                     }
-                } catch {
-                    showError('Connexion Google annulée ou impossible.');
+                } catch (error) {
+                    if (error?.code === 'auth/configuration-not-found') {
+                        showError('Connexion Google non configurée dans Firebase : activez Google dans Authentication → Méthode de connexion.');
+                    } else if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
+                        showError('Connexion Google annulée.');
+                    } else {
+                        console.error('Erreur de connexion Google :', error);
+                        showError(`Connexion Google impossible (${error?.code || 'erreur inconnue'}).`);
+                    }
                 }
             });
 
