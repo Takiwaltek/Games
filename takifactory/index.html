@@ -2300,28 +2300,26 @@ function endLine() {
   const built = route.cells.map((c, k) => placeAt('belt', c.ix, c.iz, null, null, c.rot, plans[k]));
   if (startMachine) built[0].portY = startMachine.y + 0.68;
   if (route.endMachine) built[built.length - 1].portY = route.endMachine.y + 0.68;
-  smoothBeltElevation(built, Boolean(startMachine), Boolean(route.endMachine));
-  const chain = connectedBeltChain(built[0]);
-  if (chain.length > built.length) smoothBeltElevation(chain, false, false);
+  if (!startMachine) {
+    const adjacent = nearestConnectedBelt(built[0]);
+    if (adjacent) built[0].portY = adjacent.y;
+  }
+  if (!route.endMachine && occupied.get(cellKey(route.cells.at(-1).ix, route.cells.at(-1).iz))?.kind === 'belt') {
+    const adjacent = nearestConnectedBelt(built.at(-1));
+    if (adjacent) built.at(-1).portY = adjacent.y;
+  }
+  smoothBeltElevation(built, Boolean(startMachine || built[0].portY), Boolean(route.endMachine || built.at(-1).portY));
+  for (const belt of built) refreshBeltTilt(belt);
   if (route.endMachine) notify(`Convoyeur raccordé à ${MODE_LABELS[route.endMachine.kind] || route.endMachine.kind}`);
   if (route.endMachine) setMode(null);
 }
 
-function connectedBeltChain(seed, list = null) {
-  const found = [];
-  const seen = new Set();
-  const queue = [seed];
-  while (queue.length) {
-    const belt = queue.shift();
-    if (!belt || seen.has(belt) || belt.kind !== 'belt' || belt.ug) continue;
-    seen.add(belt);
-    found.push(belt);
-    for (const [dx, dz] of DIRS) {
-      const next = occupied.get(cellKey(belt.ix + dx, belt.iz + dz));
-      if (next?.kind === 'belt' && !next.ug && !seen.has(next)) queue.push(next);
-    }
+function nearestConnectedBelt(seed) {
+  for (const [dx, dz] of DIRS) {
+    const next = occupied.get(cellKey(seed.ix + dx, seed.iz + dz));
+    if (next?.kind === 'belt' && next !== seed && !next.ug) return next;
   }
-  return found;
+  return null;
 }
 
 function smoothBeltElevation(routeBelts, startAtMachine = true, endAtMachine = true) {
@@ -2395,6 +2393,8 @@ function updateLine(t) {
     const belt = linePool[i];
     return {
       ...belt,
+      ix: c.ix,
+      iz: c.iz,
       cx: c.ix + 0.5,
       cz: c.iz + 0.5,
       y: beltGroundHeight({ cx: c.ix + 0.5, cz: c.iz + 0.5 }) + 0.14,
@@ -2402,9 +2402,15 @@ function updateLine(t) {
     };
   });
   const previewEndMachine = lineDrag.route?.endMachine;
+  if (!lineDrag.startMachine && previewBelts.length) {
+    const adjacent = nearestConnectedBelt({ ix: previewBelts[0].ix, iz: previewBelts[0].iz });
+    if (adjacent) previewBelts[0].portY = adjacent.y;
+  }
   if (lineDrag.startMachine && previewBelts.length) previewBelts[0].portY = lineDrag.startMachine.y + 0.68;
-  if (previewEndMachine && previewBelts.length) previewBelts[previewBelts.length - 1].portY = previewEndMachine.y + 0.68;
-  smoothBeltElevation(previewBelts, Boolean(lineDrag.startMachine), Boolean(previewEndMachine));
+  if (previewEndMachine && previewBelts.length) {
+    previewBelts[previewBelts.length - 1].portY = previewEndMachine.kind === 'belt' ? previewEndMachine.y : previewEndMachine.y + 0.68;
+  }
+  smoothBeltElevation(previewBelts, Boolean(lineDrag.startMachine || previewBelts[0]?.portY), Boolean(previewEndMachine));
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i];
     const cx = c.ix + 0.5;
