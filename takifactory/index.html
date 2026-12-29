@@ -52,20 +52,10 @@
   .tool-row[aria-pressed="true"] { background: linear-gradient(145deg, rgba(255, 180, 77, .28), rgba(8, 40, 49, .98)); border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 180, 77, .24); }
   .tool-row.locked { opacity: .38; filter: saturate(.4); }
   .tool-row .kbd { position: absolute; top: 4px; left: 4px; min-width: 17px; height: 17px; padding: 0; border-radius: 4px; font-size: .58rem; line-height: 15px; text-align: center; background: #07131d; border: 1px solid var(--line); color: var(--gold); }
-  .tool-row .icon { display: block; width: 30px; height: 30px; margin: 3px auto 1px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
-  .tool-row .icon::before, .tool-row .icon::after { content: ""; position: absolute; }
+  .tool-row .icon { display: block; width: 40px; height: 40px; margin: 0 auto 1px; object-fit: contain; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); pointer-events: none; }
   .tool-row .name { display: block; overflow: hidden; color: var(--cream); font-size: .56rem; line-height: 1.1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
   .tool-row .placed { display: none; }
   .tool-row .stock { position: absolute; right: 4px; bottom: 3px; min-width: 20px; padding: 1px 4px; background: rgba(2, 8, 14, .88); border: 1px solid rgba(255,180,77,.45); border-radius: 999px; color: var(--gold); font-size: .6rem; font-weight: 700; text-align: center; }
-  .icon-drill { background: conic-gradient(from 25deg, #6fe4ef, #294f5f, #ffad3d, #6fe4ef); border-radius: 45% 45% 30% 30%; clip-path: polygon(20% 0, 80% 0, 100% 45%, 70% 70%, 85% 100%, 15% 100%, 30% 70%, 0 45%); }
-  .icon-furnace { background: linear-gradient(90deg, #273744 0 20%, #ff6b20 38% 62%, #273744 80%); border: 3px solid #ffad3d; border-radius: 4px 4px 40% 40%; }
-  .icon-belt { background: repeating-linear-gradient(90deg, #263b48 0 6px, #63deeb 6px 9px); border: 3px solid #ffad3d; transform: skewY(-10deg); }
-  .icon-under { background: linear-gradient(90deg, #14303c 15%, transparent 15% 70%, #14303c 70%), linear-gradient(#56d9ed, #1a5968); border: 3px solid #ffad3d; border-radius: 4px; }
-  .icon-harvester { background: #67d98b; border: 3px solid #243f37; clip-path: polygon(50% 0, 92% 34%, 72% 100%, 28% 100%, 8% 34%); }
-  .icon-generator { background: radial-gradient(circle, #ffe07b 0 22%, #6e4c23 23% 42%, #283943 43%); border: 3px solid #ffad3d; border-radius: 50%; }
-  .icon-pole { width: 14px !important; background: linear-gradient(90deg, transparent 0 38%, #8bddeb 38% 62%, transparent 62%), linear-gradient(#ffad3d 0 10%, transparent 10% 90%, #273944 90%); border-radius: 50% 50% 2px 2px; }
-  .icon-constructor { background: linear-gradient(#67d9ec 0 16%, #293d4a 16% 42%, #ffad3d 42% 57%, #293d4a 57%); border: 3px solid #ffad3d; border-radius: 5px; }
-  .icon-container { background: repeating-linear-gradient(0deg, #7894a2 0 5px, #314956 5px 10px); border: 3px solid #ffad3d; border-radius: 5px; }
   .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(10, 18, 8, .5), rgba(6, 12, 5, .88)); backdrop-filter: blur(3px); }
   .overlay[hidden] { display: none; }
   .menu-card { width: min(380px, calc(100vw - 32px)); padding: 28px 26px 22px; text-align: center; }
@@ -421,18 +411,39 @@ function valueNoise(x, z) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 const patchAt = (x, z) => valueNoise(x * 0.09, z * 0.09) * 0.6 + valueNoise(x * 0.23 + 17, z * 0.23 - 5) * 0.3 + valueNoise(x * 0.6 - 3, z * 0.6 + 11) * 0.1;
-const cGrass = new THREE.Color(0x123c43), cTint = new THREE.Color(0x1f6a64), cRock = new THREE.Color(0x3d5366), cSnow = new THREE.Color(0xb8f4ed), cSoil = new THREE.Color(0x493b4b);
+const cGrass = new THREE.Color(0x244f37), cTint = new THREE.Color(0x39754a), cDry = new THREE.Color(0x6c784f), cRock = new THREE.Color(0x65717a), cSnow = new THREE.Color(0xdaf0e9), cSoil = new THREE.Color(0x6b4b31);
 const tmpColor = new THREE.Color();
 for (let i = 0; i < gPos.count; i++) {
   const x = gPos.getX(i), z = gPos.getZ(i), h = heightAt(x, z);
   gPos.setY(i, h);
-  tmpColor.copy(cGrass).lerp(cTint, patchAt(x, z) * 0.6).lerp(cRock, smooth(2, 8, h)).lerp(cSnow, smooth(11, 15, h));
-  if (oreAt(x, z)) tmpColor.lerp(cSoil, 0.85);
+  const patch = patchAt(x, z);
+  const rough = valueNoise(x * 0.72 + 11, z * 0.72 - 8);
+  const dryBlend = smooth(0.62, 0.82, patch) * (1 - smooth(2.5, 5.5, h)) * 0.72;
+  tmpColor.copy(cGrass).lerp(cTint, patch * 0.72).lerp(cDry, dryBlend);
+  tmpColor.lerp(cSoil, smooth(0.72, 0.91, rough) * 0.16);
+  tmpColor.lerp(cRock, smooth(1.8 + rough, 8.5, h));
+  tmpColor.lerp(cSnow, smooth(10.5 + rough * 1.2, 14.5, h));
+  if (oreAt(x, z)) tmpColor.lerp(cSoil, 0.9);
+  tmpColor.multiplyScalar(0.9 + rough * 0.18);
   tmpColor.toArray(gCol, i * 3);
 }
 groundGeo.setAttribute('color', new THREE.BufferAttribute(gCol, 3));
 groundGeo.computeVertexNormals();
-const terrain = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+const terrainCanvas = document.createElement('canvas');
+terrainCanvas.width = terrainCanvas.height = 256;
+const terrainPaint = terrainCanvas.getContext('2d');
+terrainPaint.fillStyle = '#777777';
+terrainPaint.fillRect(0, 0, 256, 256);
+for (let i = 0; i < 9000; i++) {
+  const shade = 55 + Math.floor(Math.random() * 90);
+  terrainPaint.fillStyle = `rgba(${shade},${shade},${shade},${0.03 + Math.random() * 0.08})`;
+  terrainPaint.fillRect(Math.random() * 256, Math.random() * 256, 1 + Math.random() * 2, 1 + Math.random() * 2);
+}
+const terrainTexture = new THREE.CanvasTexture(terrainCanvas);
+terrainTexture.wrapS = terrainTexture.wrapT = THREE.RepeatWrapping;
+terrainTexture.repeat.set(42, 42);
+terrainTexture.colorSpace = THREE.SRGBColorSpace;
+const terrain = new THREE.Mesh(groundGeo, new THREE.MeshStandardMaterial({ vertexColors: true, map: terrainTexture, roughness: 0.98, bumpMap: terrainTexture, bumpScale: 0.07 }));
 terrain.receiveShadow = true;
 scene.add(terrain);
 const gridOverlay = new THREE.Mesh(groundGeo, new THREE.MeshBasicMaterial({ color: 0x00f0ff, wireframe: true, transparent: true, opacity: 0.07, depthWrite: false }));
@@ -491,6 +502,37 @@ function buildContours() {
   scene.add(make(minor, 0x1b3d17, 0.28), make(major, 0x0e260f, 0.5));
 }
 buildContours();
+
+// Silhouette montagneuse décorative autour de la carte : non constructible et hors rendu physique.
+const backdrop = new THREE.Group();
+const backdropRock = new THREE.MeshLambertMaterial({ color: 0x294957, fog: true });
+const backdropSnow = new THREE.MeshLambertMaterial({ color: 0xa8c7c8, transparent: true, opacity: 0.72, fog: true });
+for (let ring = 0; ring < 2; ring++) {
+  const radius = 150 + ring * 34;
+  const count = 34;
+  for (let i = 0; i < count; i++) {
+    const angle = i / count * Math.PI * 2;
+    const jitter = 0.12 * Math.sin(i * 7.31 + ring * 3.7);
+    const h = 22 + hash2(i, ring + 82) * 26 + ring * 5;
+    const w = 9 + hash2(i + 4, ring + 19) * 13;
+    const mountain = new THREE.Mesh(new THREE.ConeGeometry(w, h, 6), backdropRock);
+    mountain.position.set(Math.cos(angle + jitter) * radius, h / 2 - 3, Math.sin(angle + jitter) * radius);
+    mountain.scale.z = 0.8 + hash2(i, ring + 3) * 0.7;
+    mountain.rotation.y = angle + hash2(i + 8, ring + 5);
+    mountain.renderOrder = -2;
+    backdrop.add(mountain);
+    if (h > 30) {
+      const snow = new THREE.Mesh(new THREE.ConeGeometry(w * 0.33, h * 0.3, 6), backdropSnow);
+      snow.position.copy(mountain.position);
+      snow.position.y += h * 0.34;
+      snow.rotation.y = mountain.rotation.y;
+      snow.scale.z = mountain.scale.z;
+      snow.renderOrder = -1;
+      backdrop.add(snow);
+    }
+  }
+}
+scene.add(backdrop);
 
 const rockGeo = new THREE.DodecahedronGeometry(0.22, 0);
 
@@ -940,12 +982,12 @@ function addHubLabel(group) {
   g.font = 'bold 40px sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillStyle = '#0b2a1f';
+  g.fillStyle = '#eaffff';
   g.fillText('HUB', 128, 72);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   const label = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.9), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-  label.position.set(0, 1.2, 1.305);
+  label.position.set(0, 1.72, 1.33);
   group.add(label);
 }
 
@@ -953,20 +995,42 @@ function buildHub(mats) {
   const group = new THREE.Group();
   const add = (geo, mat, x, y, z) => part(group, geo, mat, x, y, z);
   const glass = new THREE.MeshStandardMaterial({ color: 0x7de6ff, emissive: 0x164b5a, emissiveIntensity: 0.55, transparent: true, opacity: 0.55, roughness: 0.08 });
+  const interior = new THREE.MeshStandardMaterial({ color: 0x214052, roughness: 0.9 });
+  const screen = new THREE.MeshStandardMaterial({ color: 0x67f5ff, emissive: 0x0b9cad, emissiveIntensity: 2 });
   add(new THREE.BoxGeometry(3, 0.25, 3), mats.dark, 0, 0.125, 0);
-  add(new THREE.BoxGeometry(2.55, 1.65, 2.5), mats.steel, 0, 1.05, 0);
+  add(new THREE.BoxGeometry(2.55, 0.12, 2.5), interior, 0, 0.3, 0);
+  add(new THREE.BoxGeometry(0.15, 1.55, 2.5), mats.steel, -1.2, 1.04, 0);
+  add(new THREE.BoxGeometry(0.15, 1.55, 2.5), mats.steel, 1.2, 1.04, 0);
+  add(new THREE.BoxGeometry(2.55, 1.55, 0.15), mats.steel, 0, 1.04, -1.18);
   add(new THREE.BoxGeometry(2.75, 0.18, 2.7), mats.trim, 0, 1.96, 0);
   add(new THREE.BoxGeometry(1.65, 1.05, 0.06), glass, -0.2, 1.12, 1.27);
   add(new THREE.BoxGeometry(0.08, 1.15, 0.08), mats.trim, -1.07, 1.12, 1.3);
   add(new THREE.BoxGeometry(0.08, 1.15, 0.08), mats.trim, 0.67, 1.12, 1.3);
-  add(new THREE.BoxGeometry(0.78, 0.08, 0.56), mats.dark, -0.2, 0.65, 1.35);
-  add(new THREE.BoxGeometry(0.58, 0.42, 0.08), mats.lamp, -0.2, 0.95, 1.39);
-  add(new THREE.BoxGeometry(0.12, 0.42, 0.12), mats.dark, -0.2, 0.66, 1.39);
+  add(new THREE.BoxGeometry(1.0, 0.1, 0.52), mats.dark, -0.2, 0.68, 0.67);
+  add(new THREE.BoxGeometry(0.09, 0.4, 0.09), mats.steel, -0.58, 0.47, 0.48);
+  add(new THREE.BoxGeometry(0.09, 0.4, 0.09), mats.steel, 0.18, 0.47, 0.48);
+  add(new THREE.BoxGeometry(0.62, 0.42, 0.08), mats.dark, -0.2, 1.04, 0.59);
+  add(new THREE.BoxGeometry(0.52, 0.32, 0.02), screen, -0.2, 1.05, 0.64);
+  add(new THREE.BoxGeometry(0.09, 0.18, 0.09), mats.dark, -0.2, 0.77, 0.59);
+  add(new THREE.BoxGeometry(0.5, 0.04, 0.18), mats.steel, -0.2, 0.74, 0.88);
+  add(new THREE.BoxGeometry(0.55, 0.06, 0.16), mats.trim, 0.88, 0.45, -0.55);
+  add(new THREE.CylinderGeometry(0.08, 0.08, 0.55, 10), mats.dark, 0.88, 0.72, -0.55);
+  add(new THREE.SphereGeometry(0.12, 12, 8), mats.lamp, 0.88, 1.03, -0.55);
   addHubLabel(group);
-  add(new THREE.BoxGeometry(0.75, 1.25, 0.08), mats.dark, 1.28, 0.78, 0.5);
-  add(new THREE.BoxGeometry(0.58, 1.05, 0.1), glass, 1.31, 0.78, 0.5);
-  add(new THREE.BoxGeometry(0.08, 0.08, 0.08), mats.lamp, 1.39, 0.78, 0.62);
+  add(new THREE.BoxGeometry(0.15, 1.55, 0.88), mats.steel, 1.2, 1.04, -0.72);
+  add(new THREE.BoxGeometry(0.08, 1.25, 0.72), glass, 1.29, 0.95, 0.65);
+  add(new THREE.BoxGeometry(0.08, 0.08, 0.08), mats.lamp, 1.36, 0.95, 0.92);
   addPort(group, mats, -1);
+  add(new THREE.BoxGeometry(0.24, 0.95, 0.96), mats.dark, -1.25, 0.58, 0.5);
+  add(new THREE.BoxGeometry(0.26, 0.09, 1.02), PORT_IN_MAT, -1.38, 1.04, 0.5);
+  add(new THREE.BoxGeometry(0.26, 0.09, 1.02), PORT_IN_MAT, -1.38, 0.12, 0.5);
+  add(new THREE.BoxGeometry(0.26, 0.92, 0.08), PORT_IN_MAT, -1.38, 0.58, -0.01);
+  add(new THREE.BoxGeometry(0.26, 0.92, 0.08), PORT_IN_MAT, -1.38, 0.58, 1.01);
+  add(new THREE.BoxGeometry(0.55, 0.06, 0.82), mats.steel, -1.48, 0.12, 0.5);
+  const hubIn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 3), PORT_IN_MAT);
+  hubIn.position.set(-1.5, 0.55, 0.5);
+  hubIn.rotation.z = -Math.PI / 2;
+  group.add(hubIn);
   add(new THREE.BoxGeometry(0.7, 0.22, 0.7), mats.trim, 0, 2.14, 0);
   add(new THREE.CylinderGeometry(0.22, 0.3, 0.55, 12), mats.dark, 0, 2.45, 0);
   return { group, lampMat: mats.lamp, smokePorts: [], smokeT: 0 };
@@ -1650,6 +1714,7 @@ function beltGroundHeight(b) {
 function rebuildBeltSupports(b) {
   if (!b.supports) return;
   for (const support of b.supports) {
+    support.foot.visible = support.post.visible = support.collar.visible = b.supportVisible !== false;
     const a = (b.rot || 0) * Math.PI / 2;
     const dx = Math.cos(a) * support.sx;
     const dz = -Math.sin(a) * support.sx;
@@ -1899,15 +1964,45 @@ const TOOL_ROWS = [
 // Lignes cliquables de la section Machines : créées une fois, seuls leurs compteurs changent
 const machineList = document.getElementById('machine-list');
 const toolRows = {};
+const inventoryThumbnails = {};
 for (const t of TOOL_ROWS) {
   const row = document.createElement('button');
   row.type = 'button';
   row.className = 'tool-row';
   row.title = `${t.name} (touche ${t.letter})`;
-  row.innerHTML = `<kbd class="kbd">${t.letter}</kbd><span class="icon icon-${t.key}"></span><span class="name">${t.name}</span><span class="placed">0</span><span class="stock">×0</span>`;
+  row.innerHTML = `<kbd class="kbd">${t.letter}</kbd><img class="icon" alt="${t.name}"><span class="name">${t.name}</span><span class="placed">0</span><span class="stock">×0</span>`;
   row.addEventListener('click', () => toggleMode(t.key));
   machineList.appendChild(row);
   toolRows[t.key] = row;
+}
+
+function renderInventoryThumbnail(key) {
+  const iconLamp = new THREE.MeshStandardMaterial({ color: 0x111111, emissive: key === 'constructor' ? 0x3ea8ff : key === 'pole' ? 0xffd166 : 0xff8a2b, emissiveIntensity: 1.2 });
+  const iconMats = { dark: MATS.dark, steel: MATS.steel, trim: MATS.trim, pipe: MATS.pipe, lamp: iconLamp };
+  const built = buildMachine(key === 'under' ? 'belt' : key, iconMats, key === 'under' ? 'in' : null);
+  const iconScene = new THREE.Scene();
+  iconScene.background = new THREE.Color(0x000000, 0);
+  iconScene.add(new THREE.HemisphereLight(0xbfefff, 0x12202a, 2));
+  const light = new THREE.DirectionalLight(0xffffff, 3);
+  light.position.set(4, 7, 5);
+  iconScene.add(light, built.group);
+  const camera = new THREE.OrthographicCamera(-2, 2, 2, -2, 0.1, 30);
+  camera.position.set(5, 4.5, 6);
+  camera.lookAt(0, 0.9, 0);
+  const target = document.createElement('canvas');
+  target.width = target.height = 128;
+  const iconRenderer = new THREE.WebGLRenderer({ canvas: target, antialias: true, alpha: true });
+  iconRenderer.setSize(128, 128, false);
+  iconRenderer.setClearColor(0x000000, 0);
+  iconRenderer.render(iconScene, camera);
+  inventoryThumbnails[key] = target.toDataURL('image/png');
+  iconRenderer.dispose();
+  iconLamp.dispose();
+  return inventoryThumbnails[key];
+}
+
+for (const t of TOOL_ROWS) {
+  toolRows[t.key].querySelector('.icon').src = renderInventoryThumbnail(t.key);
 }
 const btnCancel = document.getElementById('btn-cancel');
 const itemName = (k) => (ORES[k] ? ORES[k].name : INGOTS[k].name);
@@ -2223,7 +2318,6 @@ function smoothBeltElevation(routeBelts) {
   for (const b of routeBelts) {
     b.slope = 0;
     b.group.position.y = b.y;
-    rebuildBeltSupports(b);
   }
   for (let i = 0; i < routeBelts.length; i++) {
     const prevY = routeBelts[Math.max(0, i - 1)].y;
@@ -2231,6 +2325,10 @@ function smoothBeltElevation(routeBelts) {
     const distance = (i === 0 || i === routeBelts.length - 1) ? 1 : 2;
     routeBelts[i].slope = Math.atan2(nextY - prevY, distance);
     if (routeBelts[i].deck) routeBelts[i].deck.rotation.z = routeBelts[i].slope;
+    const turn = i > 0 && i < routeBelts.length - 1
+      && (routeBelts[i - 1].rot !== routeBelts[i].rot);
+    routeBelts[i].supportVisible = i === 0 || i === routeBelts.length - 1 || i % 5 === 0 || turn;
+    rebuildBeltSupports(routeBelts[i]);
   }
 }
 
@@ -2277,6 +2375,8 @@ function updateLine(t) {
     g.visible = true;
     g.position.set(cx, previewBelts[i].y + Math.sin(t * 3 + i * 0.4) * 0.02, cz);
     g.rotation.y = c.rot * Math.PI / 2;
+    linePool[i].supportVisible = previewBelts[i].supportVisible;
+    rebuildBeltSupports(linePool[i]);
     if (linePool[i].deck) linePool[i].deck.rotation.z = previewBelts[i].slope;
     setBeltShape(linePool[i], routeSide(cells, i));
   }
@@ -2807,6 +2907,7 @@ function serializeFactory() {
       kind: m.kind, ore: m.ore ?? null, ix: m.ix, iz: m.iz, rot: m.rot, ug: m.ug ?? null,
       y: m.kind === 'belt' ? m.y : null,
       slope: m.kind === 'belt' ? m.slope : null,
+      supportVisible: m.kind === 'belt' ? m.supportVisible !== false : null,
       pair: m.pair && index.has(m.pair) ? index.get(m.pair) : -1,
       recipe: m.kind === 'constructor' ? m.recipe : null,
       stock: m.kind === 'container' ? { ...m.stock } : null
@@ -2857,6 +2958,10 @@ function loadFactory(data) {
     if (d.slope != null && Number.isFinite(d.slope) && made[k].deck) {
       made[k].slope = d.slope;
       made[k].deck.rotation.z = d.slope;
+    }
+    if (d.supportVisible != null && d.kind === 'belt') {
+      made[k].supportVisible = Boolean(d.supportVisible);
+      rebuildBeltSupports(made[k]);
     }
     if (d.pair >= 0 && made[d.pair]) made[k].pair = made[d.pair];
     if (d.recipe) made[k].recipe = d.recipe;
@@ -3191,6 +3296,7 @@ function updateClouds(dt) {
     cloud.position.x += cloud.userData.speed * dt;
     if (cloud.position.x > 110) cloud.position.x -= 220;
   }
+  backdrop.rotation.y = cameraYaw * 0.015;
 }
 
 const worldTimeEl = document.getElementById('world-time');
