@@ -2287,6 +2287,7 @@ function cancelLine() {
 }
 
 function endLine() {
+  const startMachine = lineDrag && lineDrag.startMachine;
   const route = lineDrag && lineDrag.route;
   lineDrag = null;
   lineGroup.visible = false;
@@ -2297,23 +2298,44 @@ function endLine() {
     return;
   }
   const built = route.cells.map((c, k) => placeAt('belt', c.ix, c.iz, null, null, c.rot, plans[k]));
-  smoothBeltElevation(built);
+  if (startMachine) built[0].portY = startMachine.y + 0.68;
+  if (route.endMachine) built[built.length - 1].portY = route.endMachine.y + 0.68;
+  smoothBeltElevation(built, Boolean(startMachine), Boolean(route.endMachine));
+  const chain = connectedBeltChain(built[0]);
+  if (chain.length > built.length) smoothBeltElevation(chain, false, false);
   if (route.endMachine) notify(`Convoyeur raccordé à ${MODE_LABELS[route.endMachine.kind] || route.endMachine.kind}`);
   if (route.endMachine) setMode(null);
 }
 
-function smoothBeltElevation(routeBelts) {
+function connectedBeltChain(seed, list = null) {
+  const found = [];
+  const seen = new Set();
+  const queue = [seed];
+  while (queue.length) {
+    const belt = queue.shift();
+    if (!belt || seen.has(belt) || belt.kind !== 'belt' || belt.ug) continue;
+    seen.add(belt);
+    found.push(belt);
+    for (const [dx, dz] of DIRS) {
+      const next = occupied.get(cellKey(belt.ix + dx, belt.iz + dz));
+      if (next?.kind === 'belt' && !next.ug && !seen.has(next)) queue.push(next);
+    }
+  }
+  return found;
+}
+
+function smoothBeltElevation(routeBelts, startAtMachine = true, endAtMachine = true) {
   if (!routeBelts.length) return;
   const PORT_HEIGHT = 0.68;
-  for (const b of routeBelts) b.y = beltGroundHeight(b) + 0.14;
-  routeBelts[0].y = Math.max(routeBelts[0].y, heightAt(routeBelts[0].cx, routeBelts[0].cz) + PORT_HEIGHT);
-  routeBelts[routeBelts.length - 1].y = Math.max(routeBelts[routeBelts.length - 1].y, heightAt(routeBelts[routeBelts.length - 1].cx, routeBelts[routeBelts.length - 1].cz) + PORT_HEIGHT);
+  for (const b of routeBelts) b.y = Math.max(beltGroundHeight(b) + 0.14, b.portY || 0);
+  if (startAtMachine) routeBelts[0].y = Math.max(routeBelts[0].y, routeBelts[0].portY || heightAt(routeBelts[0].cx, routeBelts[0].cz) + PORT_HEIGHT);
+  if (endAtMachine) routeBelts[routeBelts.length - 1].y = Math.max(routeBelts[routeBelts.length - 1].y, routeBelts[routeBelts.length - 1].portY || heightAt(routeBelts[routeBelts.length - 1].cx, routeBelts[routeBelts.length - 1].cz) + PORT_HEIGHT);
   for (let pass = 0; pass < 6; pass++) {
     for (let i = 0; i < routeBelts.length; i++) {
       const b = routeBelts[i];
       const prev = routeBelts[i - 1];
       const next = routeBelts[i + 1];
-      const ground = beltGroundHeight(b) + 0.14;
+      const ground = Math.max(beltGroundHeight(b) + 0.14, b.portY || 0);
       if (prev) b.y = Math.max(b.y, prev.y - 0.32, ground);
       if (next) b.y = Math.max(b.y, next.y - 0.32, ground);
     }
@@ -2329,8 +2351,8 @@ function smoothBeltElevation(routeBelts) {
     b.slope = 0;
     b.group.position.y = b.y;
   }
-  routeBelts[0].y = Math.max(routeBelts[0].y, heightAt(routeBelts[0].cx, routeBelts[0].cz) + PORT_HEIGHT);
-  routeBelts[routeBelts.length - 1].y = Math.max(routeBelts[routeBelts.length - 1].y, heightAt(routeBelts[routeBelts.length - 1].cx, routeBelts[routeBelts.length - 1].cz) + PORT_HEIGHT);
+  if (startAtMachine) routeBelts[0].y = Math.max(routeBelts[0].y, routeBelts[0].portY || heightAt(routeBelts[0].cx, routeBelts[0].cz) + PORT_HEIGHT);
+  if (endAtMachine) routeBelts[routeBelts.length - 1].y = Math.max(routeBelts[routeBelts.length - 1].y, routeBelts[routeBelts.length - 1].portY || heightAt(routeBelts[routeBelts.length - 1].cx, routeBelts[routeBelts.length - 1].cz) + PORT_HEIGHT);
   for (let i = 0; i < routeBelts.length; i++) {
     const prevY = routeBelts[Math.max(0, i - 1)].y;
     const nextY = routeBelts[Math.min(routeBelts.length - 1, i + 1)].y;
@@ -2919,6 +2941,7 @@ function serializeFactory() {
       kind: m.kind, ore: m.ore ?? null, ix: m.ix, iz: m.iz, rot: m.rot, ug: m.ug ?? null,
       y: m.kind === 'belt' ? m.y : null,
       slope: m.kind === 'belt' ? m.slope : null,
+      portY: m.kind === 'belt' ? m.portY ?? null : null,
       supportVisible: m.kind === 'belt' ? m.supportVisible !== false : null,
       pair: m.pair && index.has(m.pair) ? index.get(m.pair) : -1,
       recipe: m.kind === 'constructor' ? m.recipe : null,
@@ -2971,6 +2994,7 @@ function loadFactory(data) {
       made[k].slope = d.slope;
       made[k].deck.rotation.z = d.slope;
     }
+    if (d.portY != null && Number.isFinite(d.portY) && d.kind === 'belt') made[k].portY = d.portY;
     if (d.supportVisible != null && d.kind === 'belt') {
       made[k].supportVisible = Boolean(d.supportVisible);
       rebuildBeltSupports(made[k]);
