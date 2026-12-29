@@ -2411,21 +2411,15 @@
                     } else {
                         const provider = new auth.GoogleAuthProvider();
                         provider.setCustomParameters({ prompt: 'select_account' });
-                        try {
-                            await auth.signInWithPopup(firebaseAuth, provider);
-                        } catch (error) {
-                            if (error?.code === 'auth/popup-blocked' || error?.code === 'auth/operation-not-supported-in-this-environment') {
-                                await auth.signInWithRedirect(firebaseAuth, provider);
-                            } else {
-                                throw error;
-                            }
-                        }
+                        await auth.signInWithPopup(firebaseAuth, provider);
                     }
                 } catch (error) {
                     if (error?.code === 'auth/configuration-not-found') {
                         showError('Connexion Google non configurée dans Firebase : activez Google dans Authentication → Méthode de connexion.');
                     } else if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
                         showError('Connexion Google annulée.');
+                    } else if (error?.code === 'auth/popup-blocked' || error?.code === 'auth/operation-not-supported-in-this-environment') {
+                        showError('La fenêtre Google est bloquée : autorise les popups pour takiwaltek.github.io puis réessaie.');
                     } else {
                         console.error('Erreur de connexion Google :', error);
                         showError(`Connexion Google impossible (${error?.code || 'erreur inconnue'}).`);
