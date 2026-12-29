@@ -340,7 +340,7 @@ const TECH = [
   { id: 'buffer', name: 'Sorties élargies', desc: 'Double la capacité de sortie des machines', cost: { iron: 80 }, needs: ['drillSpeed'] },
   { id: 'power', name: 'Générateur amélioré', desc: 'Les générateurs produisent 50 % de plus', cost: { ironIngot: 80 }, needs: ['constructor'] }
 ];
-const UNLOCK_OF = {};
+const UNLOCK_OF = Object.create(null);
 const TECH_GIFT = { furnace: 'furnace', container: 'container', constructor: 'constructor' };
 const POWERED = new Set(['pole', 'generator', 'furnace', 'constructor']);
 
@@ -1828,7 +1828,7 @@ function frontOf(m) {
 function machinePortAnchor(m, output) {
   const side = output ? 1 : -1;
   const [dx, dz] = DIRS[m.rot];
-  const [perpX, perpZ] = DIRS[(m.rot + 1) % 4];
+  const [perpX, perpZ] = DIRS[(m.rot + 3) % 4];
   const reach = m.kind === 'hub' ? 2 : 1.5;
   const lane = m.size >= 2 ? 0.5 : 0;
   return {
@@ -2007,9 +2007,12 @@ for (const t of TOOL_ROWS) {
 const btnCancel = document.getElementById('btn-cancel');
 const itemName = (k) => (ORES[k] ? ORES[k].name : INGOTS[k].name);
 function blockedReason(key) {
-  if (!unlocked(key)) return `${TECH.find(t => t.id === UNLOCK_OF[key]).name} pas encore débloqué (touche T)`;
+  if (!unlocked(key)) {
+    const tech = TECH.find(t => t.id === UNLOCK_OF[key]);
+    return tech ? `${tech.name} pas encore débloqué (touche T)` : `${shopItem(key)?.name || key} indisponible`;
+  }
   if (FREE_INFRASTRUCTURE.has(key)) return `${shopItem(key).name} gratuit et illimité`;
-  return `${shopItem(key).name} épuisé : achète-en à la boutique du Hub`;
+  return `${shopItem(key)?.name || key} épuisé : achète-en à la boutique du Hub`;
 }
 function setMode(next) {
   if (next && !unlocked(next)) {
@@ -2106,7 +2109,7 @@ const dirIndex = (dx, dz) => DIRS.findIndex(([x, z]) => x === dx && z === dz);
 // Cases libres collées au bord d'une machine, avec la rotation qui pointe vers elle
 function entryCellsOf(m) {
   const cells = new Map();
-  if (m.kind !== 'hub' && m.size >= 2) {
+  if (m.size >= 2) {
     const input = machinePortAnchor(m, false);
     if (cellFree(input.ix, input.iz)) {
       cells.set(cellKey(input.ix, input.iz), { ...input, rot: m.rot });
@@ -2293,6 +2296,7 @@ function endLine() {
   const built = route.cells.map((c, k) => placeAt('belt', c.ix, c.iz, null, null, c.rot, plans[k]));
   smoothBeltElevation(built);
   if (route.endMachine) notify(`Convoyeur raccordé à ${MODE_LABELS[route.endMachine.kind] || route.endMachine.kind}`);
+  if (route.endMachine) setMode(null);
 }
 
 function smoothBeltElevation(routeBelts) {
