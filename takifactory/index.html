@@ -2397,10 +2397,14 @@ function updateLine(t) {
       ...belt,
       cx: c.ix + 0.5,
       cz: c.iz + 0.5,
-      y: beltGroundHeight({ cx: c.ix + 0.5, cz: c.iz + 0.5 }) + 0.14
+      y: beltGroundHeight({ cx: c.ix + 0.5, cz: c.iz + 0.5 }) + 0.14,
+      rot: c.rot
     };
   });
-  smoothBeltElevation(previewBelts);
+  const previewEndMachine = lineDrag.route?.endMachine;
+  if (lineDrag.startMachine && previewBelts.length) previewBelts[0].portY = lineDrag.startMachine.y + 0.68;
+  if (previewEndMachine && previewBelts.length) previewBelts[previewBelts.length - 1].portY = previewEndMachine.y + 0.68;
+  smoothBeltElevation(previewBelts, Boolean(lineDrag.startMachine), Boolean(previewEndMachine));
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i];
     const cx = c.ix + 0.5;
@@ -2410,6 +2414,7 @@ function updateLine(t) {
     g.position.set(cx, previewBelts[i].y + Math.sin(t * 3 + i * 0.4) * 0.02, cz);
     g.rotation.y = c.rot * Math.PI / 2;
     linePool[i].supportVisible = previewBelts[i].supportVisible;
+    linePool[i].rot = c.rot;
     rebuildBeltSupports(linePool[i]);
     if (linePool[i].deck) linePool[i].deck.rotation.z = previewBelts[i].slope;
     setBeltShape(linePool[i], routeSide(cells, i));
