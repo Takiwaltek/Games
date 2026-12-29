@@ -163,7 +163,7 @@
         <ul>
           <li><kbd>F</kbd>Foreuse, sur un gisement</li>
           <li><kbd>G</kbd>Fourneau, fond le minerai</li>
-          <li><kbd>C</kbd>Convoyeur, maintenir et glisser</li>
+          <li><kbd>C</kbd>Convoyeur, clic départ puis clic arrivée</li>
           <li><kbd>U</kbd>Sous-pont, passe sous une ligne</li>
           <li><kbd>H</kbd>Récolteur, près des arbres</li>
           <li><kbd>B</kbd>Générateur, brûle la biomasse</li>
@@ -650,6 +650,8 @@ const MATS = {
 };
 const ARROW_MAT = new THREE.MeshStandardMaterial({ color: 0xfff1c1, emissive: 0xffd166, emissiveIntensity: 1.1 });
 const ARROW_OUT_MAT = new THREE.MeshStandardMaterial({ color: 0xffb36b, emissive: 0xff7a1a, emissiveIntensity: 1.2 });
+const PORT_IN_MAT = new THREE.MeshStandardMaterial({ color: 0x39dfff, emissive: 0x087f9e, emissiveIntensity: 1.4, roughness: 0.25, metalness: 0.65 });
+const PORT_OUT_MAT = new THREE.MeshStandardMaterial({ color: 0xff9d32, emissive: 0x9f3500, emissiveIntensity: 1.45, roughness: 0.25, metalness: 0.65 });
 const ghostMat = new THREE.MeshStandardMaterial({ color: 0x3ef0a8, emissive: 0x13986a, emissiveIntensity: 0.8, transparent: true, opacity: 0.4, depthWrite: false });
 const GHOST_MATS = { dark: ghostMat, steel: ghostMat, trim: ghostMat, lamp: ghostMat, pipe: ghostMat };
 // Flèche fantôme : pointe dans le sens de pose, en dehors de l'empreinte (elle tourne avec R)
@@ -709,12 +711,21 @@ function addFrame(group, mats, topY) {
 
 // Petite embouchure d'entrée (sx = -1, acier) ou de sortie (sx = 1, orange) sur le flanc, sans case supplémentaire
 function addPort(group, mats, sx) {
+  const out = sx > 0;
+  const portMat = out ? PORT_OUT_MAT : PORT_IN_MAT;
+  part(group, new THREE.BoxGeometry(0.16, 0.64, 0.78), mats.dark, sx * 1.03, 0.48, 0);
+  part(group, new THREE.BoxGeometry(0.18, 0.08, 0.86), portMat, sx * 1.12, 0.8, 0);
   const collar = new THREE.CylinderGeometry(0.17, 0.17, 0.12, 12);
   collar.rotateZ(Math.PI / 2);
-  part(group, collar, sx > 0 ? mats.trim : mats.steel, sx * 1.1, 0.4, 0);
+  part(group, collar, portMat, sx * 1.13, 0.4, 0);
   const pipe = new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10);
   pipe.rotateZ(Math.PI / 2);
-  part(group, pipe, mats.dark, sx * 0.95, 0.4, 0);
+  part(group, pipe, mats.dark, sx * 1.02, 0.4, 0);
+  const ring = part(group, new THREE.TorusGeometry(0.22, 0.035, 8, 20), portMat, sx * 1.2, 0.4, 0);
+  ring.rotation.y = Math.PI / 2;
+  const arrow = part(group, new THREE.ConeGeometry(0.09, 0.26, 3), portMat, sx * 1.26, 0.69, 0);
+  arrow.rotation.z = -Math.PI / 2;
+  if (!out) arrow.rotation.z = -Math.PI / 2;
 }
 
 // Trois grilles de ventilation sur la face arrière
@@ -1000,6 +1011,12 @@ function cornerGeos() {
 function buildBelt(mats) {
   const group = new THREE.Group();
   const add = (geo, mat, x, y, z) => part(group, geo, mat, x, y, z);
+  const supports = [];
+  for (const sx of [-0.34, 0.34]) {
+    const foot = add(new THREE.BoxGeometry(0.22, 0.08, 0.22), mats.dark, sx, -0.02, 0);
+    const post = add(new THREE.BoxGeometry(0.08, 1, 0.08), mats.steel, sx, -0.5, 0);
+    supports.push({ foot, post, sx });
+  }
   const straight = [
     add(new THREE.BoxGeometry(1, 0.5, 1), mats.dark, 0, 0.25, 0),
     add(new THREE.BoxGeometry(0.84, 0.06, 0.94), mats.steel, 0, 0.53, 0),
@@ -1017,7 +1034,7 @@ function buildBelt(mats) {
       return mesh;
     });
   }
-  return { group, shape: { straight, corners } };
+  return { group, shape: { straight, corners }, supports };
 }
 
 // Embouchure au ras du sol : l'entrée plonge vers l'avant, la sortie remonte par l'arrière
@@ -1542,8 +1559,28 @@ function refreshBeltShape(b) {
   if (b.shape) setBeltShape(b, beltFeedSide(b));
 }
 
+function beltGroundHeight(b) {
+  return Math.max(
+    heightAt(b.cx - 0.42, b.cz - 0.42),
+    heightAt(b.cx + 0.42, b.cz - 0.42),
+    heightAt(b.cx - 0.42, b.cz + 0.42),
+    heightAt(b.cx + 0.42, b.cz + 0.42)
+  );
+}
+
+function rebuildBeltSupports(b) {
+  if (!b.supports) return;
+  const supportHeight = Math.max(0.08, b.y - beltGroundHeight(b) + 0.06);
+  for (const support of b.supports) {
+    support.post.scale.y = supportHeight;
+    support.post.position.y = -supportHeight / 2;
+    support.foot.position.y = -supportHeight - 0.04;
+  }
+}
+
 function refreshBeltNeighbours(m) {
   refreshBeltShape(m);
+  if (m.kind === 'belt' && !m.ug) rebuildBeltSupports(m);
   for (const [dx, dz] of DIRS) {
     const o = occupied.get(cellKey(m.ix + dx, m.iz + dz));
     if (o && o.kind === 'belt' && o !== m) refreshBeltShape(o);
@@ -1596,7 +1633,10 @@ function updateBelts(dt) {
         x = ccx - 0.5 * (dx * Math.cos(th) + ex * Math.sin(th));
         z = ccz - 0.5 * (dz * Math.cos(th) + ez * Math.sin(th));
       }
-      it.mesh.position.set(x, b.y + (b.ug ? 0.14 : 0.66), z);
+      const next = occupied.get(cellKey(Math.floor(b.cx + dx * b.reach), Math.floor(b.cz + dz * b.reach)));
+      const targetY = next?.kind === 'belt' ? next.y : b.y;
+      const y = THREE.MathUtils.lerp(b.y, targetY, clamp(it.t, 0, 1));
+      it.mesh.position.set(x, y + (b.ug ? 0.14 : 0.66), z);
       it.mesh.visible = !fromPair || it.t < 0.5;
     }
   }
@@ -2026,7 +2066,35 @@ function endLine() {
     notify(blockedReason('belt'));
     return;
   }
-  route.cells.forEach((c, k) => placeAt('belt', c.ix, c.iz, null, null, c.rot, plans[k]));
+  const built = route.cells.map((c, k) => placeAt('belt', c.ix, c.iz, null, null, c.rot, plans[k]));
+  smoothBeltElevation(built);
+  if (route.endMachine) notify(`Convoyeur raccordé à ${MODE_LABELS[route.endMachine.kind] || route.endMachine.kind}`);
+}
+
+function smoothBeltElevation(routeBelts) {
+  if (!routeBelts.length) return;
+  for (const b of routeBelts) b.y = beltGroundHeight(b) + 0.14;
+  for (let pass = 0; pass < 6; pass++) {
+    for (let i = 0; i < routeBelts.length; i++) {
+      const b = routeBelts[i];
+      const prev = routeBelts[i - 1];
+      const next = routeBelts[i + 1];
+      const ground = beltGroundHeight(b) + 0.14;
+      if (prev) b.y = Math.max(b.y, prev.y - 0.32, ground);
+      if (next) b.y = Math.max(b.y, next.y - 0.32, ground);
+    }
+    for (let i = routeBelts.length - 1; i >= 0; i--) {
+      const b = routeBelts[i];
+      const prev = routeBelts[i - 1];
+      const next = routeBelts[i + 1];
+      if (prev) b.y = Math.max(b.y, prev.y - 0.32);
+      if (next) b.y = Math.max(b.y, next.y - 0.32);
+    }
+  }
+  for (const b of routeBelts) {
+    b.group.position.y = b.y;
+    rebuildBeltSupports(b);
+  }
 }
 
 function updateLine(t) {
@@ -2053,12 +2121,24 @@ function updateLine(t) {
       linePool[i].group.traverse(o => { if (o.isMesh) o.castShadow = false; });
       lineGroup.add(linePool[i].group);
     }
+  }
+  const previewBelts = cells.map((c, i) => {
+    const belt = linePool[i];
+    return {
+      ...belt,
+      cx: c.ix + 0.5,
+      cz: c.iz + 0.5,
+      y: beltGroundHeight({ cx: c.ix + 0.5, cz: c.iz + 0.5 }) + 0.14
+    };
+  });
+  smoothBeltElevation(previewBelts);
+  for (let i = 0; i < cells.length; i++) {
     const c = cells[i];
     const cx = c.ix + 0.5;
     const cz = c.iz + 0.5;
     const g = linePool[i].group;
     g.visible = true;
-    g.position.set(cx, heightAt(cx, cz) + 0.1 + Math.sin(t * 3 + i * 0.4) * 0.05, cz);
+    g.position.set(cx, previewBelts[i].y + Math.sin(t * 3 + i * 0.4) * 0.02, cz);
     g.rotation.y = c.rot * Math.PI / 2;
     setBeltShape(linePool[i], routeSide(cells, i));
   }
@@ -2321,7 +2401,7 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (e.button !== 0) return;
-  if (mode === 'belt') beginLine();
+  if (mode === 'belt') lineDrag ? endLine() : beginLine();
   else if (mode) tryPlace();
   else if (paste) tryPaste();
   else areaDrag = { x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false };
@@ -2359,7 +2439,6 @@ window.addEventListener('pointermove', (e) => {
   pivot.z = clamp(pivot.z + (-dx * rightZ - dy * forwardZ / Math.sin(cameraPitch)) * unitsPerPx, -MAP * 0.85, MAP * 0.85);
 });
 window.addEventListener('pointerup', (e) => {
-  if (e.button === 0 && lineDrag) endLine();
   if (e.button === 0 && areaDrag) {
     const a = areaDrag;
     areaDrag = null;
@@ -2588,6 +2667,7 @@ function serializeFactory() {
     hub: { stock: { ...hubState.stock }, inventory: { ...hubState.inventory }, tech: [...hubState.tech] },
     machines: all.map(m => ({
       kind: m.kind, ore: m.ore ?? null, ix: m.ix, iz: m.iz, rot: m.rot, ug: m.ug ?? null,
+      y: m.kind === 'belt' ? m.y : null,
       pair: m.pair && index.has(m.pair) ? index.get(m.pair) : -1,
       recipe: m.kind === 'constructor' ? m.recipe : null,
       stock: m.kind === 'container' ? { ...m.stock } : null
@@ -2630,6 +2710,11 @@ function loadFactory(data) {
   underStart = null;
   const made = data.machines.map(d => placeAt(d.kind, d.ix, d.iz, d.ore, d.ug, d.rot));
   data.machines.forEach((d, k) => {
+    if (d.y != null && Number.isFinite(d.y) && d.kind === 'belt') {
+      made[k].y = d.y;
+      made[k].group.position.y = d.y;
+      rebuildBeltSupports(made[k]);
+    }
     if (d.pair >= 0 && made[d.pair]) made[k].pair = made[d.pair];
     if (d.recipe) made[k].recipe = d.recipe;
     if (d.stock) {
@@ -2884,11 +2969,11 @@ function updateHud(dt) {
     const label = MODE_LABELS[mode];
     if (mode === 'belt' && lineDrag) {
       const r = lineDrag.route;
-      if (!r || !r.valid) statusEl.textContent = `${r ? r.reason : 'Recherche du chemin'} · relâche pour annuler`;
+      if (!r || !r.valid) statusEl.textContent = `${r ? r.reason : 'Recherche du chemin'} · clic droit pour annuler`;
       else {
         const JOIN = { furnace: 'un fourneau', generator: 'un générateur', belt: 'un convoyeur' };
         const target = r.endMachine ? ` · raccordée à ${JOIN[r.endMachine.kind]}` : '';
-        statusEl.textContent = `Ligne de ${r.cells.length} convoyeur(s)${target} · relâche pour poser`;
+        statusEl.textContent = `Ligne de ${r.cells.length} convoyeur(s)${target} · second clic pour poser`;
       }
     } else if (!spot) statusEl.textContent = 'Déplace la souris sur la carte';
     else if (!spot.ok) statusEl.textContent = `${spot.reason} · pose impossible ici`;
@@ -2897,7 +2982,7 @@ function updateHud(dt) {
       statusEl.textContent = `Sortie à ${gap} case(s) de l'entrée · clic gauche pour poser · clic droit pour annuler`;
     } else if (mode === 'harvester' && !nearestTree({ cx: spot.ix + 1, cz: spot.iz + 1 })) statusEl.textContent = 'Aucun arbre à proximité · la récolte ne démarrera pas';
     else if (mode === 'pole') statusEl.textContent = `Poteau · relie les autres poteaux et une seule machine (portée ${POLE_RANGE} cases)`;
-    else if (mode === 'belt') statusEl.textContent = 'Maintiens le clic et glisse : la ligne se raccorde aux machines';
+    else if (mode === 'belt') statusEl.textContent = 'Premier clic : départ · déplace le fantôme · second clic : pose la ligne';
     else statusEl.textContent = `${label}${spot.ore ? ` · gisement de ${ORES[spot.ore].name}` : ''} · ${rateOf(kindOf(mode))}/min · clic gauche pour poser · R pour tourner`;
   } else if (paste) {
     statusEl.textContent = paste.ok ? `Collage de ${clipboard.length} élément(s) · clic gauche pour poser · Échap pour annuler` : 'Collage impossible ici';
