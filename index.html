@@ -2290,7 +2290,13 @@
                 const date = new Date(msg.time);
                 const t = document.createElement('time');
                 t.dateTime = date.toISOString();
-                t.textContent = date.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+                t.textContent = date.toLocaleString('fr-FR', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
                 row.append(t);
             }
 
