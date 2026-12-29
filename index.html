@@ -851,9 +851,8 @@
             white-space: nowrap;
         }
 
-        .chat-msg-delete {
+        .chat-msg-action {
             flex: 0 0 auto;
-            margin-left: auto;
             padding: 2px 7px;
             background: transparent;
             color: #ff8a8a;
@@ -864,8 +863,14 @@
             cursor: pointer;
         }
 
-        .chat-msg-delete:hover,
-        .chat-msg-delete:focus-visible {
+        .chat-msg-edit {
+            margin-left: auto;
+            color: var(--accent-2);
+            border-color: rgba(56, 189, 248, 0.45);
+        }
+
+        .chat-msg-action:hover,
+        .chat-msg-action:focus-visible {
             background: rgba(255, 107, 107, 0.14);
             border-color: #ff6b6b;
         }
@@ -2282,6 +2287,7 @@
             who.textContent = String(msg.name || '');
 
             const txt = document.createElement('span');
+            txt.className = 'chat-msg-text';
             txt.textContent = ' ' + String(msg.text || '');
 
             row.append(who, txt);
@@ -2300,9 +2306,17 @@
                 row.append(t);
             }
 
+            const editBtn = document.createElement('button');
+            editBtn.type = 'button';
+            editBtn.className = 'chat-msg-action chat-msg-edit';
+            editBtn.textContent = 'Modifier';
+            editBtn.hidden = !isChatAdmin;
+            editBtn.setAttribute('aria-label', 'Modifier ce message');
+            row.append(editBtn);
+
             const deleteBtn = document.createElement('button');
             deleteBtn.type = 'button';
-            deleteBtn.className = 'chat-msg-delete';
+            deleteBtn.className = 'chat-msg-action chat-msg-delete';
             deleteBtn.textContent = 'Supprimer';
             deleteBtn.hidden = !isChatAdmin;
             deleteBtn.setAttribute('aria-label', 'Supprimer ce message');
@@ -2343,14 +2357,37 @@
                 const row = logEl.querySelector(`[data-message-id="${CSS.escape(snap.key)}"]`);
                 if (row) row.remove();
             });
+            db.onChildChanged(recent, snap => {
+                const row = logEl.querySelector(`[data-message-id="${CSS.escape(snap.key)}"]`);
+                const message = snap.val();
+                const text = row?.querySelector('.chat-msg-text');
+                if (text && message) text.textContent = ' ' + String(message.text || '');
+            });
 
             logEl.addEventListener('click', event => {
-                const button = event.target.closest('.chat-msg-delete');
+                const button = event.target.closest('.chat-msg-action');
                 if (!button || !isChatAdmin) return;
                 const row = button.closest('.chat-msg');
-                if (!row || !window.confirm('Supprimer ce message ?')) return;
+                if (!row) return;
 
                 showError('');
+                if (button.classList.contains('chat-msg-edit')) {
+                    const current = row.querySelector('.chat-msg-text')?.textContent.trim() || '';
+                    const updated = window.prompt('Modifier le message :', current);
+                    if (updated === null) return;
+                    const text = updated.trim();
+                    if (!text) return showError('Le message ne peut pas être vide.');
+                    if (text.length > MAX_TEXT) return showError(`Message trop long (${MAX_TEXT} caractères max).`);
+                    if (!isClean(text)) return showError('Message refusé : langage non autorisé.');
+
+                    button.disabled = true;
+                    db.update(db.ref(database, 'chat/' + row.dataset.messageId), { text }).finally(() => {
+                        button.disabled = false;
+                    }).catch(() => showError('Modification refusée ou impossible pour le moment.'));
+                    return;
+                }
+
+                if (!window.confirm('Supprimer ce message ?')) return;
                 button.disabled = true;
                 db.remove(db.ref(database, 'chat/' + row.dataset.messageId)).catch(() => {
                     button.disabled = false;
@@ -2361,7 +2398,7 @@
             auth.onAuthStateChanged(firebaseAuth, user => {
                 isChatAdmin = Boolean(user && user.email?.toLowerCase() === ADMIN_EMAIL);
                 adminBtn.textContent = isChatAdmin ? 'Déconnexion admin' : 'Administration';
-                logEl.querySelectorAll('.chat-msg-delete').forEach(button => {
+                logEl.querySelectorAll('.chat-msg-action').forEach(button => {
                     button.hidden = !isChatAdmin;
                 });
             });
@@ -2374,7 +2411,15 @@
                     } else {
                         const provider = new auth.GoogleAuthProvider();
                         provider.setCustomParameters({ prompt: 'select_account' });
-                        await auth.signInWithRedirect(firebaseAuth, provider);
+                        try {
+                            await auth.signInWithPopup(firebaseAuth, provider);
+                        } catch (error) {
+                            if (error?.code === 'auth/popup-blocked' || error?.code === 'auth/operation-not-supported-in-this-environment') {
+                                await auth.signInWithRedirect(firebaseAuth, provider);
+                            } else {
+                                throw error;
+                            }
+                        }
                     }
                 } catch (error) {
                     if (error?.code === 'auth/configuration-not-found') {
