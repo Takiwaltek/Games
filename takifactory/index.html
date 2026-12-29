@@ -1805,7 +1805,7 @@ function updateBelts(dt) {
         z = ccz - 0.5 * (dz * Math.cos(th) + ez * Math.sin(th));
       }
       const next = occupied.get(cellKey(Math.floor(b.cx + dx * b.reach), Math.floor(b.cz + dz * b.reach)));
-      const targetY = next?.kind === 'belt' ? next.y : b.y;
+      const targetY = next?.kind === 'belt' ? next.y : next ? next.y + 0.42 : b.y;
       const y = THREE.MathUtils.lerp(b.y, targetY, clamp(it.t, 0, 1));
       it.mesh.position.set(x, y + (b.ug ? 0.14 : 0.66), z);
       it.mesh.visible = !fromPair || it.t < 0.5;
