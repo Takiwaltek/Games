@@ -2312,6 +2312,16 @@
             const chatRef = db.ref(database, 'chat');
             const recent = db.query(chatRef, db.orderByKey(), db.limitToLast(MAX_MESSAGES));
 
+            auth.getRedirectResult(firebaseAuth).then(result => {
+                if (result?.user.email?.toLowerCase() !== ADMIN_EMAIL && result?.user) {
+                    showError('Ce compte Google n’est pas administrateur du tchat.');
+                    auth.signOut(firebaseAuth);
+                }
+            }).catch(error => {
+                console.error('Erreur de retour Google :', error);
+                showError(`Connexion Google impossible (${error?.code || 'erreur inconnue'}).`);
+            });
+
             db.onChildAdded(recent, snap => addMessage(snap.key, snap.val()), () => {
                 statusEl.textContent = 'Connexion au tchat impossible pour le moment.';
             });
@@ -2350,11 +2360,7 @@
                     } else {
                         const provider = new auth.GoogleAuthProvider();
                         provider.setCustomParameters({ prompt: 'select_account' });
-                        const result = await auth.signInWithPopup(firebaseAuth, provider);
-                        if (result.user.email?.toLowerCase() !== ADMIN_EMAIL) {
-                            await auth.signOut(firebaseAuth);
-                            showError('Ce compte Google n’est pas administrateur du tchat.');
-                        }
+                        await auth.signInWithRedirect(firebaseAuth, provider);
                     }
                 } catch (error) {
                     if (error?.code === 'auth/configuration-not-found') {
