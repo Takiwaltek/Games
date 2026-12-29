@@ -8,20 +8,20 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-  :root { --panel: rgba(22, 34, 18, .88); --line: rgba(232, 205, 140, .32); --cream: #f4eccf; --muted: #b8c49a; --grass: #8fcf5a; --gold: #e8b14a; --wood: #5b3b1f; }
+  :root { --panel: rgba(7, 14, 24, .9); --line: rgba(73, 224, 255, .34); --cream: #eefbff; --muted: #83aabb; --grass: #46f4c1; --gold: #ffb44d; --wood: #132b3c; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #2c4a22; color: var(--cream); font-family: system-ui, "Segoe UI", sans-serif; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #020712; color: var(--cream); font-family: system-ui, "Segoe UI", sans-serif; }
   canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
   h1, h2, h3, h4, .logo, .menu-logo, .side-wrap summary { font-family: Orbitron, system-ui, sans-serif; margin: 0; }
-  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35); backdrop-filter: blur(6px); pointer-events: auto; }
+  .panel { background: linear-gradient(145deg, rgba(11, 25, 38, .96), rgba(4, 10, 18, .86)); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 0 28px rgba(0, 209, 255, .08), 0 12px 34px rgba(0, 0, 0, .55); backdrop-filter: blur(12px); pointer-events: auto; }
   .topbar { position: fixed; top: 12px; left: 12px; right: 12px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; gap: 12px; pointer-events: none; }
   .topbar > * { pointer-events: auto; }
   .brand { justify-self: start; padding: 10px 14px; }
-  .logo { font-weight: 800; font-size: 1rem; letter-spacing: .06em; color: var(--grass); }
+  .logo { font-weight: 800; font-size: 1rem; letter-spacing: .08em; color: var(--grass); text-shadow: 0 0 18px rgba(70, 244, 193, .45); }
   .tool-name { display: block; margin-top: 3px; font-size: .78rem; color: var(--muted); }
   .hint { justify-self: center; max-width: 640px; padding: 9px 18px; font-size: .85rem; text-align: center; border-radius: 999px; }
   .actions { justify-self: end; display: flex; gap: 8px; }
-  .btn { font: inherit; font-size: .8rem; color: var(--cream); text-decoration: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px; background: rgba(60, 86, 40, .92); cursor: pointer; white-space: nowrap; }
+  .btn { font: inherit; font-size: .8rem; color: var(--cream); text-decoration: none; padding: 8px 14px; border: 1px solid var(--line); border-radius: 9px; background: rgba(12, 54, 66, .92); cursor: pointer; white-space: nowrap; }
   .btn:hover, .menu-btn:hover, .tool-btn:hover { filter: brightness(1.15); }
   .side-wrap { position: fixed; top: 84px; width: 230px; }
   .stats-wrap { right: 12px; }
@@ -41,7 +41,7 @@
   .inspector li { padding: 4px 0; border-bottom: 1px dashed rgba(232, 205, 140, .15); }
   .toolbar { position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px; padding: 8px; max-width: calc(100vw - 24px); }
   .toolbar .sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 6px; }
-  .tool-btn { position: relative; font: inherit; font-size: .8rem; font-weight: 600; min-width: 92px; padding: 10px 10px 9px; color: var(--cream); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: linear-gradient(#4f7a37, #2f5024); box-shadow: 0 3px 0 #13200c; }
+  .tool-btn { position: relative; font: inherit; font-size: .8rem; font-weight: 600; min-width: 92px; padding: 10px 10px 9px; color: var(--cream); border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: linear-gradient(#156477, #0b3446); box-shadow: 0 3px 0 #02131c; }
   .tool-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #13200c; }
   .tool-btn[aria-pressed="true"] { background: linear-gradient(#f0c15a, #b87a22); color: #201405; border-color: #ffe49a; box-shadow: 0 3px 0 #6b4612; }
   .tool-btn.cancel { background: linear-gradient(#8c5a3a, #5a3620); }
@@ -58,10 +58,10 @@
   .overlay[hidden] { display: none; }
   .menu-card { width: min(380px, calc(100vw - 32px)); padding: 28px 26px 22px; text-align: center; }
   .menu-card.wide { width: min(760px, calc(100vw - 32px)); text-align: left; }
-  .menu-logo { font-size: 2rem; font-weight: 800; letter-spacing: .06em; color: var(--grass); text-shadow: 0 3px 0 #1d3314; }
+  .menu-logo { font-size: 2rem; font-weight: 800; letter-spacing: .08em; color: var(--grass); text-shadow: 0 0 26px rgba(70, 244, 193, .45); }
   .menu-sub { margin: 8px 0 24px; color: var(--muted); font-size: .9rem; }
   .menu-buttons { display: flex; flex-direction: column; gap: 10px; }
-  .menu-btn { font: inherit; font-weight: 600; font-size: .95rem; padding: 12px; color: var(--cream); text-align: center; text-decoration: none; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: linear-gradient(#4f7a37, #2f5024); box-shadow: 0 3px 0 #13200c; }
+  .menu-btn { font: inherit; font-weight: 600; font-size: .95rem; padding: 12px; color: var(--cream); text-align: center; text-decoration: none; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; background: linear-gradient(#156477, #0b3446); box-shadow: 0 3px 0 #02131c; }
   .menu-btn.primary { background: linear-gradient(#f0c15a, #b87a22); color: #201405; border-color: #ffe49a; box-shadow: 0 3px 0 #6b4612; }
   .menu-foot { margin-top: 18px; font-size: .72rem; color: var(--muted); }
   .help-title { font-size: 1.2rem; color: var(--grass); }
@@ -123,7 +123,7 @@
 <div class="overlay" id="menu">
   <div class="panel menu-card">
     <div class="menu-logo">TakiFactory</div>
-    <div class="menu-sub">Prototype · usine en prairie</div>
+    <div class="menu-sub">Monde industriel · exploration et automatisation</div>
     <div class="menu-buttons">
       <button class="menu-btn primary" id="menu-play" type="button">Jouer</button>
       <button class="menu-btn" id="menu-save" type="button">Sauvegarder l'usine</button>
@@ -188,7 +188,9 @@
         <ul>
           <li><kbd>W A S D</kbd>ou flèches, déplacer</li>
           <li><kbd>Molette</kbd>Zoom</li>
-          <li>Glisser au clic molette ou droit</li>
+          <li>Glisser au clic molette : orbite 360°</li>
+          <li>Glisser au clic droit : déplacer la carte</li>
+          <li><kbd>Q</kbd><kbd>E</kbd>Tourner la caméra</li>
           <li><kbd>F1</kbd>Cette aide</li>
         </ul>
       </section>
@@ -215,12 +217,46 @@ const ORES = {
   limestone: { name: 'Calcaire', color: 0xe9e4d4 },
   biomass: { name: 'Biomasse', color: 0x7bbf4a }
 };
-const DEPOSITS = [
-  { x: -18, z: -10, r: 7, ore: 'iron' },
-  { x: -6, z: 14, r: 6, ore: 'copper' },
-  { x: 16, z: -12, r: 6.5, ore: 'coal' },
-  { x: 20, z: 10, r: 5.5, ore: 'limestone' }
+const AUTOSAVE_KEY = 'takifactory.partie.v1';
+function savedWorldSeed() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(AUTOSAVE_KEY) || 'null');
+    return Number.isInteger(saved?.worldSeed) ? saved.worldSeed >>> 0 : null;
+  } catch {
+    return null;
+  }
+}
+function newWorldSeed() {
+  const bytes = new Uint32Array(1);
+  crypto.getRandomValues(bytes);
+  return bytes[0] || 1;
+}
+const WORLD_SEED = savedWorldSeed() ?? newWorldSeed();
+function seededRandom(seed) {
+  return () => {
+    seed |= 0;
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = (t + Math.imul(t ^ t >>> 7, 61 | t)) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+const worldRandom = seededRandom(WORLD_SEED);
+const DEPOSIT_SPECS = [
+  { ore: 'iron', r: 7 },
+  { ore: 'copper', r: 6 },
+  { ore: 'coal', r: 6.5 },
+  { ore: 'limestone', r: 5.5 }
 ];
+const DEPOSITS = DEPOSIT_SPECS.map((spec, i) => {
+  const angle = i * Math.PI / 2 + (worldRandom() - 0.5) * 0.8;
+  const distance = 30 + worldRandom() * 34;
+  return {
+    ...spec,
+    x: Math.cos(angle) * distance,
+    z: Math.sin(angle) * distance
+  };
+});
 const MOUNTAINS = [
   { x: -36, z: -30, h: 15, s: 13 },
   { x: 38, z: 30, h: 18, s: 15 },
@@ -287,21 +323,22 @@ const SHOP = [
   { id: 'constructor', name: 'Constructeur', desc: 'Fabrique plaques et tiges de fer', price: { ironIngot: 30 } },
   { id: 'container', name: 'Conteneur', desc: 'Stocke jusqu\'à 5000 objets', price: { iron: 50 } },
   { id: 'generator', name: 'Générateur', desc: 'Brûle la biomasse pour produire de l\'électricité', price: { ironPlate: 4 } },
-  { id: 'pole', name: 'Poteau', desc: 'Relie les machines électriques', price: { ironRod: 1 } },
-  { id: 'belt', name: 'Convoyeur', desc: 'Transporte les objets, une pièce par case', price: { ironPlate: 1 } },
-  { id: 'under', name: 'Sous-pont', desc: 'Traverse une autre ligne, une pièce par embouchure', price: { ironPlate: 2 } }
+  { id: 'pole', name: 'Poteau', desc: 'Infrastructure électrique gratuite', price: {} },
+  { id: 'belt', name: 'Convoyeur', desc: 'Infrastructure gratuite et illimitée', price: {} },
+  { id: 'under', name: 'Sous-pont', desc: 'Infrastructure gratuite et illimitée', price: {} }
 ];
 const shopItem = (id) => SHOP.find(i => i.id === id);
 // Arbre technologique, payé avec les ressources stockées dans le Hub
 const TECH = [
-  { id: 'furnace', name: 'Fourneau', desc: 'Débloque le fourneau (touche G) + 1 offert', cost: { iron: 100 }, needs: [] },
-  { id: 'container', name: 'Conteneur', desc: 'Stocke jusqu\'à 5000 objets (touche K) + 1 offert', cost: { iron: 150 }, needs: ['furnace'] },
-  { id: 'constructor', name: 'Constructeur', desc: 'Fabrique plaques et tiges de fer (touche J) + 1 offert', cost: { ironIngot: 200 }, needs: ['furnace'] },
+  { id: 'furnace', name: 'Kit de fonderie', desc: 'Ajoute un fourneau au stock de départ', cost: { iron: 100 }, needs: [] },
+  { id: 'container', name: 'Logistique avancée', desc: 'Ajoute un conteneur à l’inventaire', cost: { iron: 150 }, needs: ['furnace'] },
+  { id: 'constructor', name: 'Kit d’assemblage', desc: 'Ajoute un constructeur à l’inventaire', cost: { ironIngot: 200 }, needs: ['furnace'] },
   { id: 'drillSpeed', name: 'Foreuse rapide', desc: 'Les foreuses extraient 25 % plus vite', cost: { iron: 50 }, needs: [] },
   { id: 'buffer', name: 'Sorties élargies', desc: 'Double la capacité de sortie des machines', cost: { iron: 80 }, needs: ['drillSpeed'] },
   { id: 'power', name: 'Générateur amélioré', desc: 'Les générateurs produisent 50 % de plus', cost: { ironIngot: 80 }, needs: ['constructor'] }
 ];
-const UNLOCK_OF = { furnace: 'furnace', container: 'container', constructor: 'constructor' };
+const UNLOCK_OF = {};
+const TECH_GIFT = { furnace: 'furnace', container: 'container', constructor: 'constructor' };
 const POWERED = new Set(['pole', 'generator', 'furnace', 'constructor']);
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -332,16 +369,24 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x070b14);
-scene.fog = new THREE.Fog(0x070b14, 130, 280);
+scene.background = new THREE.Color(0x020815);
+scene.fog = new THREE.FogExp2(0x071321, 0.0065);
 
 const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.5, 400);
 const pivot = new THREE.Vector3();
-const VIEW = new THREE.Vector3(0, 1, 0.9).normalize();
 let zoom = 30;
+let cameraYaw = 0;
+let cameraPitch = 0.78;
+const cameraView = new THREE.Vector3();
+function updateCameraView() {
+  const horizontal = Math.cos(cameraPitch);
+  cameraView.set(Math.sin(cameraYaw) * horizontal, Math.sin(cameraPitch), Math.cos(cameraYaw) * horizontal);
+  return cameraView;
+}
+updateCameraView();
 
-scene.add(new THREE.HemisphereLight(0xbfe6ff, 0x1a1624, 0.9));
-const sun = new THREE.DirectionalLight(0xfff1dc, 1.7);
+scene.add(new THREE.HemisphereLight(0x8ddcff, 0x071326, 1.35));
+const sun = new THREE.DirectionalLight(0xd8f7ff, 2.1);
 sun.position.set(-25, 45, 18);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -362,7 +407,7 @@ function valueNoise(x, z) {
   return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
 }
 const patchAt = (x, z) => valueNoise(x * 0.09, z * 0.09) * 0.6 + valueNoise(x * 0.23 + 17, z * 0.23 - 5) * 0.3 + valueNoise(x * 0.6 - 3, z * 0.6 + 11) * 0.1;
-const cGrass = new THREE.Color(0x2f6b3c), cTint = new THREE.Color(0x46804a), cRock = new THREE.Color(0x6a6e78), cSnow = new THREE.Color(0xe4edf5), cSoil = new THREE.Color(0x4d3f2c);
+const cGrass = new THREE.Color(0x123c43), cTint = new THREE.Color(0x1f6a64), cRock = new THREE.Color(0x3d5366), cSnow = new THREE.Color(0xb8f4ed), cSoil = new THREE.Color(0x493b4b);
 const tmpColor = new THREE.Color();
 for (let i = 0; i < gPos.count; i++) {
   const x = gPos.getX(i), z = gPos.getZ(i), h = heightAt(x, z);
@@ -598,10 +643,10 @@ function nearestTree(m) {
 }
 
 const MATS = {
-  dark: new THREE.MeshStandardMaterial({ color: 0x23293a, roughness: 0.6, metalness: 0.4 }),
-  steel: new THREE.MeshStandardMaterial({ color: 0xc4ccd8, roughness: 0.35, metalness: 0.6 }),
-  trim: new THREE.MeshStandardMaterial({ color: 0xf0a030, roughness: 0.4, metalness: 0.3 }),
-  pipe: new THREE.MeshStandardMaterial({ color: 0xc27a3a, roughness: 0.35, metalness: 0.8 })
+  dark: new THREE.MeshStandardMaterial({ color: 0x101b29, roughness: 0.45, metalness: 0.65 }),
+  steel: new THREE.MeshStandardMaterial({ color: 0xa9d8e8, roughness: 0.25, metalness: 0.75 }),
+  trim: new THREE.MeshStandardMaterial({ color: 0xffa63b, emissive: 0x3b1600, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.5 }),
+  pipe: new THREE.MeshStandardMaterial({ color: 0x2de2c5, emissive: 0x063b35, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.8 })
 };
 const ARROW_MAT = new THREE.MeshStandardMaterial({ color: 0xfff1c1, emissive: 0xffd166, emissiveIntensity: 1.1 });
 const ARROW_OUT_MAT = new THREE.MeshStandardMaterial({ color: 0xffb36b, emissive: 0xff7a1a, emissiveIntensity: 1.2 });
@@ -1039,7 +1084,8 @@ const SELECTABLE = () => [...ALL(), ...hubs];
 const occupied = new Map();
 const stats = { mined: { iron: 0, copper: 0, coal: 0, limestone: 0, biomass: 0 }, smelted: { iron: 0, copper: 0 }, crafted: { ironPlate: 0, ironRod: 0 } };
 // Stock du Hub, inventaire (au départ une foreuse, un récolteur et des convoyeurs offerts) et technologies achetées
-const START_INVENTORY = { drill: 1, harvester: 1, generator: 1, belt: 10, pole: 10 };
+const FREE_INFRASTRUCTURE = new Set(['belt', 'under', 'pole']);
+const START_INVENTORY = { drill: 2, harvester: 1, furnace: 1, constructor: 1, generator: 1, container: 1, belt: 1, under: 1, pole: 1 };
 const hubState = { stock: {}, inventory: Object.fromEntries(SHOP.map(i => [i.id, Object.hasOwn(START_INVENTORY, i.id) ? START_INVENTORY[i.id] : 0])), tech: new Set() };
 let simTime = 0;
 const mineLog = [];
@@ -1308,19 +1354,22 @@ function buffered(n) {
 function planFunding(keys) {
   const inv = { ...hubState.inventory };
   for (const key of keys) {
-    if (!unlocked(key) || !((inv[key] || 0) > 0)) return null;
-    inv[key]--;
+    if (!unlocked(key)) return null;
+    if (!FREE_INFRASTRUCTURE.has(key)) {
+      if (!((inv[key] || 0) > 0)) return null;
+      inv[key]--;
+    }
   }
   return keys;
 }
 // Consomme un objet de l'inventaire lors de la pose
 function applyFunding(key) {
-  hubState.inventory[key]--;
+  if (!FREE_INFRASTRUCTURE.has(key)) hubState.inventory[key]--;
   refreshUnlocks();
 }
 // Rend l'objet à l'inventaire quand la machine est supprimée
 function refundFunding(m) {
-  if (m.funding) hubState.inventory[m.funding] = (hubState.inventory[m.funding] || 0) + 1;
+  if (m.funding && !FREE_INFRASTRUCTURE.has(m.funding)) hubState.inventory[m.funding] = (hubState.inventory[m.funding] || 0) + 1;
   m.funding = null;
   refreshUnlocks();
 }
@@ -1702,6 +1751,7 @@ const btnCancel = document.getElementById('btn-cancel');
 const itemName = (k) => (ORES[k] ? ORES[k].name : INGOTS[k].name);
 function blockedReason(key) {
   if (!unlocked(key)) return `${TECH.find(t => t.id === UNLOCK_OF[key]).name} pas encore débloqué (touche T)`;
+  if (FREE_INFRASTRUCTURE.has(key)) return `${shopItem(key).name} gratuit et illimité`;
   return `${shopItem(key).name} épuisé : achète-en à la boutique du Hub`;
 }
 function setMode(next) {
@@ -1709,7 +1759,7 @@ function setMode(next) {
     notify(blockedReason(next));
     return;
   }
-  if (next && !((hubState.inventory[next] || 0) > 0)) {
+  if (next && !FREE_INFRASTRUCTURE.has(next) && !((hubState.inventory[next] || 0) > 0)) {
     notify(blockedReason(next));
     return;
   }
@@ -2295,11 +2345,18 @@ window.addEventListener('pointermove', (e) => {
   panDrag.moved = true;
   panDrag.x = e.clientX;
   panDrag.y = e.clientY;
+  if (panDrag.button === 1) {
+    cameraYaw -= dx * 0.008;
+    cameraPitch = clamp(cameraPitch + dy * 0.006, 0.25, 1.25);
+    return;
+  }
   // Hauteur visible à la distance du pivot : taille d'un pixel en unités de carte
   const unitsPerPx = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * zoom / window.innerHeight;
-  pivot.x = clamp(pivot.x - dx * unitsPerPx, -MAP * 0.85, MAP * 0.85);
+  const forwardX = Math.sin(cameraYaw), forwardZ = Math.cos(cameraYaw);
+  const rightX = Math.cos(cameraYaw), rightZ = -Math.sin(cameraYaw);
+  pivot.x = clamp(pivot.x + (-dx * rightX - dy * forwardX / Math.sin(cameraPitch)) * unitsPerPx, -MAP * 0.85, MAP * 0.85);
   // Le sol est vu en biais : un déplacement vertical à l'écran vaut 1 / sin(inclinaison) sur la carte
-  pivot.z = clamp(pivot.z - dy * unitsPerPx / VIEW.y, -MAP * 0.85, MAP * 0.85);
+  pivot.z = clamp(pivot.z + (-dx * rightZ - dy * forwardZ / Math.sin(cameraPitch)) * unitsPerPx, -MAP * 0.85, MAP * 0.85);
 });
 window.addEventListener('pointerup', (e) => {
   if (e.button === 0 && lineDrag) endLine();
@@ -2358,6 +2415,8 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyJ') toggleMode('constructor');
   if (e.code === 'KeyK') toggleMode('container');
   if (e.code === 'KeyL') toggleGrid();
+  if (e.code === 'KeyQ') cameraYaw += Math.PI / 12;
+  if (e.code === 'KeyE') cameraYaw -= Math.PI / 12;
   if (e.code === 'Delete') {
     if (multi.length) {
       for (const m of [...multi]) if (!m.removed) removeMachine(m);
@@ -2416,7 +2475,7 @@ function setShop(open) {
   updatePause();
 }
 function inventoryText() {
-  const items = SHOP.filter(i => (hubState.inventory[i.id] || 0) > 0).map(i => `${i.name} ×${hubState.inventory[i.id]}`);
+  const items = SHOP.filter(i => FREE_INFRASTRUCTURE.has(i.id) || (hubState.inventory[i.id] || 0) > 0).map(i => `${i.name} ${FREE_INFRASTRUCTURE.has(i.id) ? '∞' : `×${hubState.inventory[i.id]}`}`);
   return items.length ? items.join(' · ') : 'vide';
 }
 function priceText(price) {
@@ -2438,10 +2497,10 @@ function renderShop() {
     const cost = document.createElement('small');
     cost.textContent = `Prix : ${priceText(item.price)}`;
     const owned = document.createElement('small');
-    owned.textContent = `En inventaire : ${hubState.inventory[item.id] || 0}`;
+    owned.textContent = FREE_INFRASTRUCTURE.has(item.id) ? 'Stock : illimité' : `En inventaire : ${hubState.inventory[item.id] || 0}`;
     const locked = !unlocked(item.id);
-    const btn = actionButton(locked ? 'Verrouillée' : 'Acheter', () => buyItem(item.id));
-    btn.disabled = locked || !canAfford(item.price);
+    const btn = actionButton(FREE_INFRASTRUCTURE.has(item.id) ? 'Toujours disponible' : locked ? 'Verrouillée' : 'Acheter', () => buyItem(item.id));
+    btn.disabled = FREE_INFRASTRUCTURE.has(item.id) || locked || !canAfford(item.price);
     li.append(name, desc, cost, owned, btn);
     return li;
   }));
@@ -2449,6 +2508,7 @@ function renderShop() {
 function buyItem(id) {
   const item = shopItem(id);
   if (!item) return;
+  if (FREE_INFRASTRUCTURE.has(id)) return;
   if (!unlocked(id)) {
     notify(blockedReason(id));
     return;
@@ -2499,7 +2559,7 @@ function buyTech(id) {
   }
   for (const [k, n] of Object.entries(t.cost)) hubState.stock[k] -= n;
   hubState.tech.add(id);
-  const gift = UNLOCK_OF[id];
+  const gift = TECH_GIFT[id];
   if (gift) hubState.inventory[gift] = (hubState.inventory[gift] || 0) + 1;
   notify(gift ? `${t.name} débloqué : 1 ${shopItem(gift).name} offert` : `${t.name} débloqué`);
   renderTech();
@@ -2511,7 +2571,7 @@ function refreshUnlocks() {
     row.classList.toggle('locked', !unlocked(t.key));
     row.setAttribute('aria-pressed', String(mode === t.key));
     row.querySelector('.placed').textContent = t.placed();
-    row.querySelector('.stock').textContent = `×${hubState.inventory[t.key] || 0}`;
+    row.querySelector('.stock').textContent = FREE_INFRASTRUCTURE.has(t.key) ? '∞' : `×${hubState.inventory[t.key] || 0}`;
   }
 }
 document.getElementById('btn-help').addEventListener('click', () => setHelp(true));
@@ -2524,6 +2584,7 @@ function serializeFactory() {
   const index = new Map(all.map((m, k) => [m, k]));
   return {
     version: SAVE_VERSION,
+    worldSeed: WORLD_SEED,
     hub: { stock: { ...hubState.stock }, inventory: { ...hubState.inventory }, tech: [...hubState.tech] },
     machines: all.map(m => ({
       kind: m.kind, ore: m.ore ?? null, ix: m.ix, iz: m.iz, rot: m.rot, ug: m.ug ?? null,
@@ -2536,6 +2597,9 @@ function serializeFactory() {
 function loadFactory(data) {
   const invalid = () => new Error('Fichier de sauvegarde invalide');
   if (!data || data.version !== SAVE_VERSION || !Array.isArray(data.machines)) throw invalid();
+  if (data.worldSeed !== undefined && data.worldSeed !== WORLD_SEED) {
+    saveMsg.textContent = 'Sauvegarde chargée avec un autre terrain : recommence une partie pour appliquer ses gisements';
+  }
   const taken = new Set();
   for (const d of data.machines) {
     const size = SIZE[d.kind];
@@ -2618,7 +2682,6 @@ menuFile.addEventListener('change', async () => {
   }
 });
 
-const AUTOSAVE_KEY = 'takifactory.partie.v1';
 let lastAutosave = null;
 let resetting = false;
 function autosave() {
@@ -2667,8 +2730,10 @@ function panCamera(dt) {
   if (keys.has('KeyA') || keys.has('ArrowLeft')) dx -= 1;
   if (keys.has('KeyS') || keys.has('ArrowDown')) dz += 1;
   if (keys.has('KeyW') || keys.has('ArrowUp')) dz -= 1;
-  pivot.x = clamp(pivot.x + dx * speed, -MAP * 0.85, MAP * 0.85);
-  pivot.z = clamp(pivot.z + dz * speed, -MAP * 0.85, MAP * 0.85);
+  const rightX = Math.cos(cameraYaw), rightZ = -Math.sin(cameraYaw);
+  const forwardX = Math.sin(cameraYaw), forwardZ = Math.cos(cameraYaw);
+  pivot.x = clamp(pivot.x + (dx * rightX + dz * forwardX) * speed, -MAP * 0.85, MAP * 0.85);
+  pivot.z = clamp(pivot.z + (dx * rightZ + dz * forwardZ) * speed, -MAP * 0.85, MAP * 0.85);
 }
 
 const statusEl = document.getElementById('status');
@@ -2904,7 +2969,7 @@ function frame(now) {
   simTime += dt;
   const t = now / 1000;
   panCamera(dt);
-  camera.position.copy(pivot).addScaledVector(VIEW, zoom);
+  camera.position.copy(pivot).addScaledVector(updateCameraView(), zoom);
   camera.lookAt(pivot);
   camera.updateMatrixWorld();
   updateClouds(dt);
