@@ -817,17 +817,17 @@ function addFrame(group, mats, topY) {
 function addPort(group, mats, sx) {
   const out = sx > 0;
   const portMat = out ? PORT_OUT_MAT : PORT_IN_MAT;
-  part(group, new THREE.BoxGeometry(0.16, 0.64, 0.78), mats.dark, sx * 1.03, 0.48, 0.5);
-  part(group, new THREE.BoxGeometry(0.18, 0.08, 0.86), portMat, sx * 1.12, 0.8, 0.5);
+  part(group, new THREE.BoxGeometry(0.16, 0.64, 0.78), mats.dark, sx * 1.03, 1.48, 0.5);
+  part(group, new THREE.BoxGeometry(0.18, 0.08, 0.86), portMat, sx * 1.12, 1.8, 0.5);
   const collar = new THREE.CylinderGeometry(0.17, 0.17, 0.12, 12);
   collar.rotateZ(Math.PI / 2);
-  part(group, collar, portMat, sx * 1.13, 0.4, 0.5);
+  part(group, collar, portMat, sx * 1.13, 1.4, 0.5);
   const pipe = new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10);
   pipe.rotateZ(Math.PI / 2);
-  part(group, pipe, mats.dark, sx * 1.02, 0.4, 0.5);
-  const ring = part(group, new THREE.TorusGeometry(0.22, 0.035, 8, 20), portMat, sx * 1.2, 0.4, 0.5);
+  part(group, pipe, mats.dark, sx * 1.02, 1.4, 0.5);
+  const ring = part(group, new THREE.TorusGeometry(0.22, 0.035, 8, 20), portMat, sx * 1.2, 1.4, 0.5);
   ring.rotation.y = Math.PI / 2;
-  const arrow = part(group, new THREE.ConeGeometry(0.09, 0.26, 3), portMat, sx * 1.26, 0.69, 0.5);
+  const arrow = part(group, new THREE.ConeGeometry(0.09, 0.26, 3), portMat, sx * 1.26, 1.69, 0.5);
   arrow.rotation.z = -Math.PI / 2;
   if (!out) arrow.rotation.z = -Math.PI / 2;
 }
@@ -1021,14 +1021,14 @@ function buildHub(mats) {
   add(new THREE.BoxGeometry(0.08, 1.25, 0.72), glass, 1.29, 0.95, 0.65);
   add(new THREE.BoxGeometry(0.08, 0.08, 0.08), mats.lamp, 1.36, 0.95, 0.92);
   addPort(group, mats, -1);
-  add(new THREE.BoxGeometry(0.24, 0.95, 0.96), mats.dark, -1.25, 0.58, 0.5);
-  add(new THREE.BoxGeometry(0.26, 0.09, 1.02), PORT_IN_MAT, -1.38, 1.04, 0.5);
-  add(new THREE.BoxGeometry(0.26, 0.09, 1.02), PORT_IN_MAT, -1.38, 0.12, 0.5);
-  add(new THREE.BoxGeometry(0.26, 0.92, 0.08), PORT_IN_MAT, -1.38, 0.58, -0.01);
-  add(new THREE.BoxGeometry(0.26, 0.92, 0.08), PORT_IN_MAT, -1.38, 0.58, 1.01);
-  add(new THREE.BoxGeometry(0.55, 0.06, 0.82), mats.steel, -1.48, 0.12, 0.5);
+  add(new THREE.BoxGeometry(0.24, 0.95, 0.96), mats.dark, -1.25, 1.58, 0.5);
+  add(new THREE.BoxGeometry(0.26, 0.09, 1.02), PORT_IN_MAT, -1.38, 2.04, 0.5);
+  add(new THREE.BoxGeometry(0.26, 0.09, 1.02), PORT_IN_MAT, -1.38, 1.12, 0.5);
+  add(new THREE.BoxGeometry(0.26, 0.92, 0.08), PORT_IN_MAT, -1.38, 1.58, -0.01);
+  add(new THREE.BoxGeometry(0.26, 0.92, 0.08), PORT_IN_MAT, -1.38, 1.58, 1.01);
+  add(new THREE.BoxGeometry(0.55, 0.06, 0.82), mats.steel, -1.48, 1.12, 0.5);
   const hubIn = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 3), PORT_IN_MAT);
-  hubIn.position.set(-1.5, 0.55, 0.5);
+  hubIn.position.set(-1.5, 1.55, 0.5);
   hubIn.rotation.z = -Math.PI / 2;
   group.add(hubIn);
   add(new THREE.BoxGeometry(0.7, 0.22, 0.7), mats.trim, 0, 2.14, 0);
@@ -2301,7 +2301,10 @@ function endLine() {
 
 function smoothBeltElevation(routeBelts) {
   if (!routeBelts.length) return;
+  const PORT_HEIGHT = 1.0;
   for (const b of routeBelts) b.y = beltGroundHeight(b) + 0.14;
+  routeBelts[0].y = Math.max(routeBelts[0].y, heightAt(routeBelts[0].cx, routeBelts[0].cz) + PORT_HEIGHT);
+  routeBelts[routeBelts.length - 1].y = Math.max(routeBelts[routeBelts.length - 1].y, heightAt(routeBelts[routeBelts.length - 1].cx, routeBelts[routeBelts.length - 1].cz) + PORT_HEIGHT);
   for (let pass = 0; pass < 6; pass++) {
     for (let i = 0; i < routeBelts.length; i++) {
       const b = routeBelts[i];
@@ -2323,6 +2326,8 @@ function smoothBeltElevation(routeBelts) {
     b.slope = 0;
     b.group.position.y = b.y;
   }
+  routeBelts[0].y = Math.max(routeBelts[0].y, heightAt(routeBelts[0].cx, routeBelts[0].cz) + PORT_HEIGHT);
+  routeBelts[routeBelts.length - 1].y = Math.max(routeBelts[routeBelts.length - 1].y, heightAt(routeBelts[routeBelts.length - 1].cx, routeBelts[routeBelts.length - 1].cz) + PORT_HEIGHT);
   for (let i = 0; i < routeBelts.length; i++) {
     const prevY = routeBelts[Math.max(0, i - 1)].y;
     const nextY = routeBelts[Math.min(routeBelts.length - 1, i + 1)].y;
