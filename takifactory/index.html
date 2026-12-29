@@ -999,7 +999,7 @@ function cornerGeos() {
     const a1 = a0 + Math.PI / 2;
     const band = (r0, r1, y0, h) => arcBand(r0, r1, a0, a1, y0, h, 0.5, 0.5 * s);
     CORNER_GEOS[s] = [
-      [band(0, 1, 0, 0.5), 'dark'],
+      [band(0, 1, 0.45, 0.12), 'dark'],
       [band(0.08, 0.92, 0.5, 0.06), 'steel'],
       [band(0.94, 1, 0.55, 0.1), 'trim'],
       [band(0, 0.06, 0.55, 0.1), 'trim']
@@ -1010,15 +1010,20 @@ function cornerGeos() {
 
 function buildBelt(mats) {
   const group = new THREE.Group();
-  const add = (geo, mat, x, y, z) => part(group, geo, mat, x, y, z);
+  const deck = new THREE.Group();
+  group.add(deck);
+  const addSupport = (geo, mat, x, y, z) => part(group, geo, mat, x, y, z);
+  const add = (geo, mat, x, y, z) => part(deck, geo, mat, x, y, z);
   const supports = [];
   for (const sx of [-0.34, 0.34]) {
-    const foot = add(new THREE.BoxGeometry(0.22, 0.08, 0.22), mats.dark, sx, -0.02, 0);
-    const post = add(new THREE.BoxGeometry(0.08, 1, 0.08), mats.steel, sx, -0.5, 0);
-    supports.push({ foot, post, sx });
+    const foot = addSupport(new THREE.BoxGeometry(0.34, 0.1, 0.34), mats.dark, sx, -0.02, 0);
+    const post = addSupport(new THREE.BoxGeometry(0.13, 1, 0.13), mats.steel, sx, -0.5, 0);
+    const collar = addSupport(new THREE.BoxGeometry(0.2, 0.08, 0.2), mats.trim, sx, 0.43, 0);
+    supports.push({ foot, post, collar, sx });
   }
+  addSupport(new THREE.BoxGeometry(0.86, 0.1, 0.1), mats.dark, 0, 0.44, 0);
   const straight = [
-    add(new THREE.BoxGeometry(1, 0.5, 1), mats.dark, 0, 0.25, 0),
+    add(new THREE.BoxGeometry(1, 0.1, 0.82), mats.dark, 0, 0.47, 0),
     add(new THREE.BoxGeometry(0.84, 0.06, 0.94), mats.steel, 0, 0.53, 0),
     add(new THREE.BoxGeometry(0.96, 0.1, 0.06), mats.trim, 0, 0.6, 0.47),
     add(new THREE.BoxGeometry(0.96, 0.1, 0.06), mats.trim, 0, 0.6, -0.47)
@@ -1034,7 +1039,7 @@ function buildBelt(mats) {
       return mesh;
     });
   }
-  return { group, shape: { straight, corners }, supports };
+  return { group, deck, shape: { straight, corners }, supports, slope: 0 };
 }
 
 // Embouchure au ras du sol : l'entrée plonge vers l'avant, la sortie remonte par l'arrière
@@ -1570,20 +1575,44 @@ function beltGroundHeight(b) {
 
 function rebuildBeltSupports(b) {
   if (!b.supports) return;
-  const supportHeight = Math.max(0.08, b.y - beltGroundHeight(b) + 0.06);
   for (const support of b.supports) {
+    const a = (b.rot || 0) * Math.PI / 2;
+    const dx = Math.cos(a) * support.sx;
+    const dz = -Math.sin(a) * support.sx;
+    const ground = heightAt(b.cx + dx, b.cz + dz);
+    const supportHeight = Math.max(0.08, b.y + 0.46 - ground);
     support.post.scale.y = supportHeight;
-    support.post.position.y = -supportHeight / 2;
-    support.foot.position.y = -supportHeight - 0.04;
+    support.post.position.y = 0.46 - supportHeight / 2;
+    support.foot.position.y = ground - b.y + 0.02;
+    support.collar.position.y = 0.43;
   }
+}
+
+function refreshBeltTilt(b) {
+  if (!b.deck || b.ug) return;
+  const [frontDx, frontDz] = DIRS[b.rot];
+  const front = occupied.get(cellKey(b.ix + frontDx, b.iz + frontDz));
+  const [backDx, backDz] = DIRS[(b.rot + 2) % 4];
+  const back = occupied.get(cellKey(b.ix + backDx, b.iz + backDz));
+  const frontY = front?.kind === 'belt' ? front.y : b.y;
+  const backY = back?.kind === 'belt' ? back.y : b.y;
+  const distance = front?.kind === 'belt' && back?.kind === 'belt' ? 2 : 1;
+  b.slope = Math.atan2(frontY - backY, distance);
+  b.deck.rotation.z = b.slope;
 }
 
 function refreshBeltNeighbours(m) {
   refreshBeltShape(m);
-  if (m.kind === 'belt' && !m.ug) rebuildBeltSupports(m);
+  if (m.kind === 'belt' && !m.ug) {
+    rebuildBeltSupports(m);
+    refreshBeltTilt(m);
+  }
   for (const [dx, dz] of DIRS) {
     const o = occupied.get(cellKey(m.ix + dx, m.iz + dz));
-    if (o && o.kind === 'belt' && o !== m) refreshBeltShape(o);
+    if (o && o.kind === 'belt' && o !== m) {
+      refreshBeltShape(o);
+      refreshBeltTilt(o);
+    }
   }
 }
 
@@ -2092,8 +2121,16 @@ function smoothBeltElevation(routeBelts) {
     }
   }
   for (const b of routeBelts) {
+    b.slope = 0;
     b.group.position.y = b.y;
     rebuildBeltSupports(b);
+  }
+  for (let i = 0; i < routeBelts.length; i++) {
+    const prevY = routeBelts[Math.max(0, i - 1)].y;
+    const nextY = routeBelts[Math.min(routeBelts.length - 1, i + 1)].y;
+    const distance = (i === 0 || i === routeBelts.length - 1) ? 1 : 2;
+    routeBelts[i].slope = Math.atan2(nextY - prevY, distance);
+    if (routeBelts[i].deck) routeBelts[i].deck.rotation.z = routeBelts[i].slope;
   }
 }
 
@@ -2140,6 +2177,7 @@ function updateLine(t) {
     g.visible = true;
     g.position.set(cx, previewBelts[i].y + Math.sin(t * 3 + i * 0.4) * 0.02, cz);
     g.rotation.y = c.rot * Math.PI / 2;
+    if (linePool[i].deck) linePool[i].deck.rotation.z = previewBelts[i].slope;
     setBeltShape(linePool[i], routeSide(cells, i));
   }
   for (let i = cells.length; i < linePool.length; i++) linePool[i].group.visible = false;
@@ -2668,6 +2706,7 @@ function serializeFactory() {
     machines: all.map(m => ({
       kind: m.kind, ore: m.ore ?? null, ix: m.ix, iz: m.iz, rot: m.rot, ug: m.ug ?? null,
       y: m.kind === 'belt' ? m.y : null,
+      slope: m.kind === 'belt' ? m.slope : null,
       pair: m.pair && index.has(m.pair) ? index.get(m.pair) : -1,
       recipe: m.kind === 'constructor' ? m.recipe : null,
       stock: m.kind === 'container' ? { ...m.stock } : null
@@ -2715,6 +2754,10 @@ function loadFactory(data) {
       made[k].group.position.y = d.y;
       rebuildBeltSupports(made[k]);
     }
+    if (d.slope != null && Number.isFinite(d.slope) && made[k].deck) {
+      made[k].slope = d.slope;
+      made[k].deck.rotation.z = d.slope;
+    }
     if (d.pair >= 0 && made[d.pair]) made[k].pair = made[d.pair];
     if (d.recipe) made[k].recipe = d.recipe;
     if (d.stock) {
@@ -2729,6 +2772,10 @@ function loadFactory(data) {
       made[k].total = total;
     }
   });
+  for (const belt of belts) {
+    rebuildBeltSupports(belt);
+    refreshBeltTilt(belt);
+  }
   refreshUnlocks();
   return made.length;
 }
