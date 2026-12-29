@@ -1274,6 +1274,17 @@
         </form>
     </dialog>
 
+    <dialog class="pseudo-dialog" id="admin-dialog" aria-labelledby="admin-title">
+        <div class="pseudo-form">
+            <h3 id="admin-title">Connexion administrateur</h3>
+            <p>Connecte-toi avec le compte Google autorisé pour modifier ou supprimer les messages.</p>
+            <div id="google-signin-button"></div>
+            <div class="pseudo-actions">
+                <button type="button" class="chat-link" id="admin-cancel">Annuler</button>
+            </div>
+        </div>
+    </dialog>
+
     <script>
         // Nouveautés Steam : fichier généré par scripts/fetch-steam-news.mjs au déploiement
         function renderSteamItem(item) {
@@ -2239,6 +2250,8 @@
         const whoName = document.getElementById('chat-who-name');
         const joinBtn = document.getElementById('chat-join');
         const adminBtn = document.getElementById('chat-admin');
+        const adminDialog = document.getElementById('admin-dialog');
+        const googleSignInButton = document.getElementById('google-signin-button');
         const pseudoDialog = document.getElementById('pseudo-dialog');
         const nameForm = document.getElementById('chat-name-form');
         const nameInput = document.getElementById('chat-name');
@@ -2248,6 +2261,7 @@
         let isChatAdmin = false;
         let lastSent = 0;
         const ADMIN_EMAIL = 'private-admin-address';
+        const GOOGLE_WEB_CLIENT_ID = '803452840621-hgmldo23b79uvdn8aom89643h5e98v35.apps.googleusercontent.com';
 
         function normalize(s) {
             return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -2275,6 +2289,22 @@
             pseudoError.textContent = '';
             pseudoDialog.showModal();
             nameInput.focus();
+        }
+
+        function loadGoogleIdentityServices() {
+            if (window.google?.accounts?.id) return Promise.resolve();
+            if (window.googleIdentityServicesPromise) return window.googleIdentityServicesPromise;
+
+            window.googleIdentityServicesPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'https://accounts.google.com/gsi/client';
+                script.async = true;
+                script.defer = true;
+                script.addEventListener('load', resolve, { once: true });
+                script.addEventListener('error', () => reject(new Error('Google Sign-In unavailable')), { once: true });
+                document.head.append(script);
+            });
+            return window.googleIdentityServicesPromise;
         }
 
         function addMessage(key, msg) {
@@ -2340,16 +2370,6 @@
             const chatRef = db.ref(database, 'chat');
             const recent = db.query(chatRef, db.orderByKey(), db.limitToLast(MAX_MESSAGES));
 
-            auth.getRedirectResult(firebaseAuth).then(result => {
-                if (result?.user.email?.toLowerCase() !== ADMIN_EMAIL && result?.user) {
-                    showError('Ce compte Google n’est pas administrateur du tchat.');
-                    auth.signOut(firebaseAuth);
-                }
-            }).catch(error => {
-                console.error('Erreur de retour Google :', error);
-                showError(`Connexion Google impossible (${error?.code || 'erreur inconnue'}).`);
-            });
-
             db.onChildAdded(recent, snap => addMessage(snap.key, snap.val()), () => {
                 statusEl.textContent = 'Connexion au tchat impossible pour le moment.';
             });
@@ -2401,6 +2421,7 @@
                 logEl.querySelectorAll('.chat-msg-action').forEach(button => {
                     button.hidden = !isChatAdmin;
                 });
+                if (isChatAdmin) adminDialog.close();
             });
 
             adminBtn.addEventListener('click', async () => {
@@ -2409,17 +2430,40 @@
                     if (firebaseAuth.currentUser) {
                         await auth.signOut(firebaseAuth);
                     } else {
-                        const provider = new auth.GoogleAuthProvider();
-                        provider.setCustomParameters({ prompt: 'select_account' });
-                        await auth.signInWithPopup(firebaseAuth, provider);
+                        await loadGoogleIdentityServices();
+                        if (!googleSignInButton.firstElementChild) {
+                            window.google.accounts.id.initialize({
+                                client_id: GOOGLE_WEB_CLIENT_ID,
+                                callback: async response => {
+                                    try {
+                                        const credential = auth.GoogleAuthProvider.credential(response.credential);
+                                        const result = await auth.signInWithCredential(firebaseAuth, credential);
+                                        if (result.user.email?.toLowerCase() !== ADMIN_EMAIL) {
+                                            await auth.signOut(firebaseAuth);
+                                            showError('Ce compte Google n’est pas administrateur du tchat.');
+                                        }
+                                    } catch (error) {
+                                        console.error('Erreur de connexion Google :', error);
+                                        showError(`Connexion Google impossible (${error?.code || 'erreur inconnue'}).`);
+                                    }
+                                }
+                            });
+                            window.google.accounts.id.renderButton(googleSignInButton, {
+                                type: 'standard',
+                                theme: 'filled_black',
+                                size: 'large',
+                                text: 'signin_with',
+                                locale: 'fr',
+                                width: 320
+                            });
+                        }
+                        adminDialog.showModal();
                     }
                 } catch (error) {
                     if (error?.code === 'auth/configuration-not-found') {
                         showError('Connexion Google non configurée dans Firebase : activez Google dans Authentication → Méthode de connexion.');
                     } else if (error?.code === 'auth/popup-closed-by-user' || error?.code === 'auth/cancelled-popup-request') {
                         showError('Connexion Google annulée.');
-                    } else if (error?.code === 'auth/popup-blocked' || error?.code === 'auth/operation-not-supported-in-this-environment') {
-                        showError('La fenêtre Google est bloquée : autorise les popups pour takiwaltek.github.io puis réessaie.');
                     } else {
                         console.error('Erreur de connexion Google :', error);
                         showError(`Connexion Google impossible (${error?.code || 'erreur inconnue'}).`);
@@ -2472,6 +2516,7 @@
         joinBtn.addEventListener('click', openPseudoDialog);
         document.getElementById('chat-change').addEventListener('click', openPseudoDialog);
         document.getElementById('pseudo-cancel').addEventListener('click', () => pseudoDialog.close());
+        document.getElementById('admin-cancel').addEventListener('click', () => adminDialog.close());
 
         refreshChatUI();
         if (FIREBASE_CONFIG.databaseURL.includes('REMPLACER')) {
