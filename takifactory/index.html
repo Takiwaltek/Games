@@ -2308,7 +2308,12 @@ function endLine() {
     const adjacent = nearestConnectedBelt(built.at(-1));
     if (adjacent) built.at(-1).portY = adjacent.y;
   }
-  smoothBeltElevation(built, Boolean(startMachine || built[0].portY), Boolean(route.endMachine || built.at(-1).portY));
+  previewBeltElevation(built, Boolean(startMachine || built[0].portY), Boolean(route.endMachine || built.at(-1).portY));
+  for (const belt of built) {
+    belt.group.position.y = belt.y;
+    if (belt.deck) belt.deck.rotation.z = belt.slope;
+    rebuildBeltSupports(belt);
+  }
   for (const belt of built) refreshBeltTilt(belt);
   if (route.endMachine) notify(`Convoyeur raccordé à ${MODE_LABELS[route.endMachine.kind] || route.endMachine.kind}`);
   if (route.endMachine) setMode(null);
@@ -2343,6 +2348,29 @@ function smoothBeltElevation(routeBelts, startAtMachine = true, endAtMachine = t
       const next = routeBelts[i + 1];
       if (prev) b.y = Math.max(b.y, prev.y - 0.32);
       if (next) b.y = Math.max(b.y, next.y - 0.32);
+    }
+
+    function previewBeltElevation(routeBelts, startAtMachine, endAtMachine) {
+      if (!routeBelts.length) return;
+      const startY = startAtMachine
+        ? (routeBelts[0].portY || routeBelts[0].y)
+        : beltGroundHeight(routeBelts[0]) + 0.14;
+      const endY = endAtMachine
+        ? (routeBelts.at(-1).portY || routeBelts.at(-1).y)
+        : beltGroundHeight(routeBelts.at(-1)) + 0.14;
+      for (let i = 0; i < routeBelts.length; i++) {
+        const k = routeBelts.length === 1 ? 0 : i / (routeBelts.length - 1);
+        const ground = beltGroundHeight(routeBelts[i]) + 0.14;
+        routeBelts[i].y = Math.max(ground, THREE.MathUtils.lerp(startY, endY, k), routeBelts[i].portY || 0);
+      }
+      for (let i = 0; i < routeBelts.length; i++) {
+        const prevY = routeBelts[Math.max(0, i - 1)].y;
+        const nextY = routeBelts[Math.min(routeBelts.length - 1, i + 1)].y;
+        const distance = i === 0 || i === routeBelts.length - 1 ? 1 : 2;
+        routeBelts[i].slope = Math.atan2(nextY - prevY, distance);
+        routeBelts[i].supportVisible = i === 0 || i === routeBelts.length - 1 || i % 5 === 0
+          || (i > 0 && i < routeBelts.length - 1 && routeBelts[i - 1].rot !== routeBelts[i].rot);
+      }
     }
   }
   for (const b of routeBelts) {
@@ -2410,14 +2438,14 @@ function updateLine(t) {
   if (previewEndMachine && previewBelts.length) {
     previewBelts[previewBelts.length - 1].portY = previewEndMachine.kind === 'belt' ? previewEndMachine.y : previewEndMachine.y + 0.68;
   }
-  smoothBeltElevation(previewBelts, Boolean(lineDrag.startMachine || previewBelts[0]?.portY), Boolean(previewEndMachine));
+  previewBeltElevation(previewBelts, Boolean(lineDrag.startMachine || previewBelts[0]?.portY), Boolean(previewEndMachine || previewBelts.at(-1)?.portY));
   for (let i = 0; i < cells.length; i++) {
     const c = cells[i];
     const cx = c.ix + 0.5;
     const cz = c.iz + 0.5;
     const g = linePool[i].group;
     g.visible = true;
-    g.position.set(cx, previewBelts[i].y + Math.sin(t * 3 + i * 0.4) * 0.02, cz);
+    g.position.set(cx, previewBelts[i].y, cz);
     g.rotation.y = c.rot * Math.PI / 2;
     linePool[i].supportVisible = previewBelts[i].supportVisible;
     linePool[i].rot = c.rot;
