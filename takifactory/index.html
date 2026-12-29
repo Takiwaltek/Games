@@ -26,10 +26,10 @@
   .btn:hover, .menu-btn:hover, .tool-btn:hover { filter: brightness(1.15); }
   .side-wrap { position: fixed; top: 84px; width: 230px; }
   .stats-wrap { right: 12px; }
-  .machines-wrap { left: 12px; }
+  .machines-wrap { left: 12px; width: 252px; }
   .side-wrap summary { list-style: none; cursor: pointer; padding: 10px 14px; font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); }
   .side-wrap summary::-webkit-details-marker { display: none; }
-  #machine-list { padding: 0 14px 12px; font-size: .8rem; }
+  #machine-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; padding: 0 12px 13px; }
   #stats { padding: 0 14px 12px; font-size: .8rem; }
   .stat-section { margin-top: 10px; }
   .stat-section h4 { font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; font-family: system-ui, sans-serif; }
@@ -47,14 +47,25 @@
   .tool-btn[aria-pressed="true"] { background: linear-gradient(#f0c15a, #b87a22); color: #201405; border-color: #ffe49a; box-shadow: 0 3px 0 #6b4612; }
   .tool-btn.cancel { background: linear-gradient(#8c5a3a, #5a3620); }
   .tool-btn .key { position: absolute; top: -8px; left: -6px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 6px; font-size: .7rem; line-height: 18px; text-align: center; background: #0f180b; border: 1px solid var(--line); color: var(--gold); }
-  .tool-row { display: flex; align-items: center; gap: 6px; width: 100%; margin: 0; padding: 4px 6px; background: none; border: 0; border-bottom: 1px dashed rgba(232, 205, 140, .15); border-radius: 6px; font: inherit; font-size: .85rem; color: var(--cream); text-align: left; cursor: pointer; }
-  .tool-row:hover { background: rgba(232, 205, 140, .08); }
-  .tool-row[aria-pressed="true"] { background: rgba(240, 193, 90, .18); color: var(--gold); }
-  .tool-row.locked { opacity: .45; }
-  .tool-row .kbd { min-width: 18px; height: 18px; padding: 0 4px; border-radius: 5px; font-size: .65rem; line-height: 16px; text-align: center; background: #0f180b; border: 1px solid var(--line); color: var(--gold); }
-  .tool-row .name { flex: 1; }
-  .tool-row .placed { color: var(--cream); font-weight: 600; }
-  .tool-row .stock { color: var(--gold); font-size: .75rem; }
+  .tool-row { position: relative; min-width: 0; height: 74px; margin: 0; padding: 5px; overflow: hidden; background: linear-gradient(145deg, rgba(20, 49, 62, .95), rgba(5, 18, 27, .96)); border: 1px solid rgba(73, 224, 255, .2); border-radius: 10px; color: var(--cream); cursor: pointer; }
+  .tool-row:hover { border-color: var(--grass); transform: translateY(-1px); box-shadow: 0 5px 14px rgba(0,0,0,.35); }
+  .tool-row[aria-pressed="true"] { background: linear-gradient(145deg, rgba(255, 180, 77, .28), rgba(8, 40, 49, .98)); border-color: var(--gold); box-shadow: 0 0 16px rgba(255, 180, 77, .24); }
+  .tool-row.locked { opacity: .38; filter: saturate(.4); }
+  .tool-row .kbd { position: absolute; top: 4px; left: 4px; min-width: 17px; height: 17px; padding: 0; border-radius: 4px; font-size: .58rem; line-height: 15px; text-align: center; background: #07131d; border: 1px solid var(--line); color: var(--gold); }
+  .tool-row .icon { display: block; width: 30px; height: 30px; margin: 3px auto 1px; filter: drop-shadow(0 3px 5px rgba(0,0,0,.5)); }
+  .tool-row .icon::before, .tool-row .icon::after { content: ""; position: absolute; }
+  .tool-row .name { display: block; overflow: hidden; color: var(--cream); font-size: .56rem; line-height: 1.1; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+  .tool-row .placed { display: none; }
+  .tool-row .stock { position: absolute; right: 4px; bottom: 3px; min-width: 20px; padding: 1px 4px; background: rgba(2, 8, 14, .88); border: 1px solid rgba(255,180,77,.45); border-radius: 999px; color: var(--gold); font-size: .6rem; font-weight: 700; text-align: center; }
+  .icon-drill { background: conic-gradient(from 25deg, #6fe4ef, #294f5f, #ffad3d, #6fe4ef); border-radius: 45% 45% 30% 30%; clip-path: polygon(20% 0, 80% 0, 100% 45%, 70% 70%, 85% 100%, 15% 100%, 30% 70%, 0 45%); }
+  .icon-furnace { background: linear-gradient(90deg, #273744 0 20%, #ff6b20 38% 62%, #273744 80%); border: 3px solid #ffad3d; border-radius: 4px 4px 40% 40%; }
+  .icon-belt { background: repeating-linear-gradient(90deg, #263b48 0 6px, #63deeb 6px 9px); border: 3px solid #ffad3d; transform: skewY(-10deg); }
+  .icon-under { background: linear-gradient(90deg, #14303c 15%, transparent 15% 70%, #14303c 70%), linear-gradient(#56d9ed, #1a5968); border: 3px solid #ffad3d; border-radius: 4px; }
+  .icon-harvester { background: #67d98b; border: 3px solid #243f37; clip-path: polygon(50% 0, 92% 34%, 72% 100%, 28% 100%, 8% 34%); }
+  .icon-generator { background: radial-gradient(circle, #ffe07b 0 22%, #6e4c23 23% 42%, #283943 43%); border: 3px solid #ffad3d; border-radius: 50%; }
+  .icon-pole { width: 14px !important; background: linear-gradient(90deg, transparent 0 38%, #8bddeb 38% 62%, transparent 62%), linear-gradient(#ffad3d 0 10%, transparent 10% 90%, #273944 90%); border-radius: 50% 50% 2px 2px; }
+  .icon-constructor { background: linear-gradient(#67d9ec 0 16%, #293d4a 16% 42%, #ffad3d 42% 57%, #293d4a 57%); border: 3px solid #ffad3d; border-radius: 5px; }
+  .icon-container { background: repeating-linear-gradient(0deg, #7894a2 0 5px, #314956 5px 10px); border: 3px solid #ffad3d; border-radius: 5px; }
   .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(10, 18, 8, .5), rgba(6, 12, 5, .88)); backdrop-filter: blur(3px); }
   .overlay[hidden] { display: none; }
   .menu-card { width: min(380px, calc(100vw - 32px)); padding: 28px 26px 22px; text-align: center; }
@@ -101,7 +112,7 @@
   </nav>
 </header>
 <details class="panel side-wrap machines-wrap" open>
-  <summary>Machines</summary>
+  <summary>Inventaire</summary>
   <div id="machine-list"></div>
 </details>
 <details class="panel side-wrap stats-wrap" open>
@@ -721,8 +732,6 @@ const MATS = {
   trim: new THREE.MeshStandardMaterial({ color: 0xffa63b, emissive: 0x3b1600, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.5 }),
   pipe: new THREE.MeshStandardMaterial({ color: 0x2de2c5, emissive: 0x063b35, emissiveIntensity: 0.25, roughness: 0.3, metalness: 0.8 })
 };
-const ARROW_MAT = new THREE.MeshStandardMaterial({ color: 0xfff1c1, emissive: 0xffd166, emissiveIntensity: 1.1 });
-const ARROW_OUT_MAT = new THREE.MeshStandardMaterial({ color: 0xffb36b, emissive: 0xff7a1a, emissiveIntensity: 1.2 });
 const PORT_IN_MAT = new THREE.MeshStandardMaterial({ color: 0x39dfff, emissive: 0x087f9e, emissiveIntensity: 1.4, roughness: 0.25, metalness: 0.65 });
 const PORT_OUT_MAT = new THREE.MeshStandardMaterial({ color: 0xff9d32, emissive: 0x9f3500, emissiveIntensity: 1.45, roughness: 0.25, metalness: 0.65 });
 const ghostMat = new THREE.MeshStandardMaterial({ color: 0x3ef0a8, emissive: 0x13986a, emissiveIntensity: 0.8, transparent: true, opacity: 0.4, depthWrite: false });
@@ -749,26 +758,6 @@ function part(group, geo, mat, x, y, z) {
   mesh.receiveShadow = true;
   group.add(mesh);
   return mesh;
-}
-
-// Une flèche fixe par côté, centrée sur la machine, orientée dans le sens du flux
-function addArrows(group, mat, topY, x, tag, z = 0.5) {
-  const shape = new THREE.Shape();
-  shape.moveTo(0.4, 0);
-  shape.lineTo(-0.4, 0.4);
-  shape.lineTo(-0.4, -0.4);
-  shape.closePath();
-  const geo = new THREE.ShapeGeometry(shape);
-  geo.rotateX(-Math.PI / 2);
-  part(group, geo, mat, x, topY + 0.01, z).userData = { arrow: tag };
-}
-
-function addOutputArrow(group, mats, topY) {
-  addArrows(group, ARROW_OUT_MAT, topY, 0.5, 'out');
-}
-
-function addInputArrow(group, mats, topY) {
-  addArrows(group, ARROW_MAT, topY, -0.5, 'in');
 }
 
 // Socle lumineux, montants d'angle et capots, commun à toutes les machines (topY = dessus du capot)
@@ -840,7 +829,6 @@ function buildDrill(mats) {
   add(new THREE.CylinderGeometry(0.32, 0.4, 0.5, 14), mats.dark, 0, 1.75, 0);
   add(new THREE.BoxGeometry(0.9, 0.12, 0.04), mats.lamp, 0, 0.85, 0.77);
   addPort(group, mats, 1);
-  addOutputArrow(group, mats, 1.52);
   addFrame(group, mats, 1.52);
   addVents(group, mats, 0.85);
   addDetails(group, mats, 0.75, 1.52);
@@ -876,25 +864,20 @@ function buildDrill(mats) {
 function buildFurnace(mats) {
   const group = new THREE.Group();
   const add = (geo, mat, x, y, z) => part(group, geo, mat, x, y, z);
-  add(new THREE.BoxGeometry(2, 0.3, 2), mats.dark, 0, 0.15, 0);
-  add(new THREE.BoxGeometry(1.5, 1.4, 1.5), mats.steel, 0, 1.0, 0);
-  add(new THREE.BoxGeometry(1.56, 0.12, 1.56), mats.trim, 0, 1.76, 0);
-  add(new THREE.CylinderGeometry(0.2, 0.26, 1.2, 12), mats.dark, -0.35, 2.3, -0.35);
-  add(new THREE.BoxGeometry(0.06, 0.6, 0.9), mats.lamp, 0.77, 0.7, 0);
+  const lava = new THREE.MeshStandardMaterial({ color: 0xff4b12, emissive: 0xff2600, emissiveIntensity: 2.2, transparent: true, opacity: 0.92 });
+  add(new THREE.BoxGeometry(2, 0.28, 2), mats.dark, 0, 0.14, 0);
+  add(new THREE.CylinderGeometry(0.72, 0.82, 1.25, 12, 1, true), mats.steel, 0, 0.95, 0);
+  add(new THREE.CylinderGeometry(0.63, 0.63, 0.05, 24), lava, 0, 1.55, 0);
+  add(new THREE.TorusGeometry(0.72, 0.09, 8, 24), mats.trim, 0, 1.57, 0).rotation.x = Math.PI / 2;
+  add(new THREE.CylinderGeometry(0.2, 0.3, 1.5, 12), mats.dark, -0.45, 2.15, -0.25);
+  add(new THREE.CylinderGeometry(0.28, 0.2, 0.18, 12), mats.trim, -0.45, 2.95, -0.25);
+  add(new THREE.BoxGeometry(0.08, 0.5, 0.7), lava, 0.67, 0.8, 0);
   addPort(group, mats, 1);
   addPort(group, mats, -1);
-  addOutputArrow(group, mats, 1.82);
-  addInputArrow(group, mats, 1.82);
-  addFrame(group, mats, 1.82);
-  addVents(group, mats, 1.0);
-  addDetails(group, mats, 0.75, 1.82);
-  add(new THREE.BoxGeometry(0.9, 0.55, 0.04), mats.dark, 0, 0.7, 0.77);
-  add(new THREE.BoxGeometry(0.6, 0.3, 0.02), mats.lamp, 0, 0.7, 0.8);
-  part(group, new THREE.TorusGeometry(0.24, 0.03, 8, 16), mats.steel, -0.35, 2.9, -0.35).rotation.x = Math.PI / 2;
-  add(new THREE.CylinderGeometry(0.18, 0.18, 0.04, 12), mats.lamp, -0.35, 2.92, -0.35);
-  const smokePorts = addPipework(group, mats, 1.82);
-  smokePorts.push([-0.35, 2.95, -0.35]);
-  return { group, lampMat: mats.lamp, smokePorts, smokeT: 0 };
+  add(new THREE.BoxGeometry(1.55, 0.08, 0.08), mats.trim, 0, 0.25, 0.75);
+  add(new THREE.BoxGeometry(0.18, 0.5, 0.18), mats.dark, -0.68, 0.28, 0.68);
+  add(new THREE.BoxGeometry(0.18, 0.5, 0.18), mats.dark, 0.68, 0.28, 0.68);
+  return { group, lampMat: mats.lamp, lava, smokePorts: [[-0.45, 3.02, -0.25], [0.3, 1.58, 0]], smokeT: 0 };
 }
 
 function buildHarvester(mats) {
@@ -905,7 +888,6 @@ function buildHarvester(mats) {
   add(new THREE.BoxGeometry(1.56, 0.12, 1.56), mats.trim, 0, 1.36, 0);
   add(new THREE.BoxGeometry(0.9, 0.12, 0.04), mats.lamp, 0, 0.8, 0.77);
   addPort(group, mats, 1);
-  addOutputArrow(group, mats, 1.42);
   addFrame(group, mats, 1.42);
   addVents(group, mats, 0.8);
   addDetails(group, mats, 0.75, 1.42);
@@ -937,7 +919,6 @@ function buildGenerator(mats) {
   tank.rotation.z = Math.PI / 2;
   add(new THREE.BoxGeometry(0.06, 0.5, 0.9), mats.lamp, 0.77, 0.8, 0);
   addPort(group, mats, -1);
-  addInputArrow(group, mats, 1.42);
   addFrame(group, mats, 1.42);
   addVents(group, mats, 0.8);
   addDetails(group, mats, 0.75, 1.42);
@@ -971,17 +952,23 @@ function addHubLabel(group) {
 function buildHub(mats) {
   const group = new THREE.Group();
   const add = (geo, mat, x, y, z) => part(group, geo, mat, x, y, z);
-  add(new THREE.BoxGeometry(3, 0.3, 3), mats.dark, 0, 0.15, 0);
-  add(new THREE.BoxGeometry(2.5, 1.8, 2.5), mats.steel, 0, 1.2, 0);
-  add(new THREE.BoxGeometry(2.6, 0.14, 2.6), mats.trim, 0, 2.17, 0);
-  add(new THREE.BoxGeometry(1.6, 0.9, 0.05), mats.lamp, 0, 1.2, 1.27);
+  const glass = new THREE.MeshStandardMaterial({ color: 0x7de6ff, emissive: 0x164b5a, emissiveIntensity: 0.55, transparent: true, opacity: 0.55, roughness: 0.08 });
+  add(new THREE.BoxGeometry(3, 0.25, 3), mats.dark, 0, 0.125, 0);
+  add(new THREE.BoxGeometry(2.55, 1.65, 2.5), mats.steel, 0, 1.05, 0);
+  add(new THREE.BoxGeometry(2.75, 0.18, 2.7), mats.trim, 0, 1.96, 0);
+  add(new THREE.BoxGeometry(1.65, 1.05, 0.06), glass, -0.2, 1.12, 1.27);
+  add(new THREE.BoxGeometry(0.08, 1.15, 0.08), mats.trim, -1.07, 1.12, 1.3);
+  add(new THREE.BoxGeometry(0.08, 1.15, 0.08), mats.trim, 0.67, 1.12, 1.3);
+  add(new THREE.BoxGeometry(0.78, 0.08, 0.56), mats.dark, -0.2, 0.65, 1.35);
+  add(new THREE.BoxGeometry(0.58, 0.42, 0.08), mats.lamp, -0.2, 0.95, 1.39);
+  add(new THREE.BoxGeometry(0.12, 0.42, 0.12), mats.dark, -0.2, 0.66, 1.39);
   addHubLabel(group);
-  // Entrées : petits carrés de chaque côté de la façade et flèche d'entrée sur le dessus
-  for (const sx of [-1, 1]) add(new THREE.BoxGeometry(0.22, 0.22, 0.06), mats.steel, sx * 1.0, 1.2, 1.26);
-  addArrows(group, ARROW_MAT, 2.24, -0.9, 'in');
-  addDetails(group, mats, 1.25, 2.17);
-  add(new THREE.CylinderGeometry(0.5, 0.5, 0.5, 16), mats.dark, 0, 2.5, 0);
-  add(new THREE.TorusGeometry(0.62, 0.05, 8, 20), mats.trim, 0, 2.5, 0).rotation.x = Math.PI / 2;
+  add(new THREE.BoxGeometry(0.75, 1.25, 0.08), mats.dark, 1.28, 0.78, 0.5);
+  add(new THREE.BoxGeometry(0.58, 1.05, 0.1), glass, 1.31, 0.78, 0.5);
+  add(new THREE.BoxGeometry(0.08, 0.08, 0.08), mats.lamp, 1.39, 0.78, 0.62);
+  addPort(group, mats, -1);
+  add(new THREE.BoxGeometry(0.7, 0.22, 0.7), mats.trim, 0, 2.14, 0);
+  add(new THREE.CylinderGeometry(0.22, 0.3, 0.55, 12), mats.dark, 0, 2.45, 0);
   return { group, lampMat: mats.lamp, smokePorts: [], smokeT: 0 };
 }
 
@@ -989,16 +976,19 @@ function buildConstructor(mats) {
   const group = new THREE.Group();
   const add = (geo, mat, x, y, z) => part(group, geo, mat, x, y, z);
   add(new THREE.BoxGeometry(2, 0.3, 2), mats.dark, 0, 0.15, 0);
-  add(new THREE.BoxGeometry(1.5, 1.2, 1.5), mats.steel, 0, 0.9, 0);
-  add(new THREE.BoxGeometry(1.56, 0.12, 1.56), mats.trim, 0, 1.56, 0);
-  add(new THREE.BoxGeometry(0.06, 0.6, 0.9), mats.lamp, 0.77, 0.8, 0);
+  add(new THREE.BoxGeometry(1.55, 0.35, 1.55), mats.steel, 0, 0.55, 0);
+  add(new THREE.BoxGeometry(1.7, 0.18, 1.7), mats.trim, 0, 1.98, 0);
+  add(new THREE.BoxGeometry(1.35, 0.14, 1.35), mats.dark, 0, 1.05, 0);
+  add(new THREE.BoxGeometry(0.08, 0.75, 0.95), mats.lamp, 0.81, 0.72, 0);
   addPort(group, mats, 1);
   addPort(group, mats, -1);
-  addOutputArrow(group, mats, 1.62);
-  addInputArrow(group, mats, 1.62);
-  addFrame(group, mats, 1.62);
-  addVents(group, mats, 0.9);
-  addDetails(group, mats, 0.75, 1.62);
+  const press = add(new THREE.BoxGeometry(1.15, 0.28, 1.15), mats.steel, 0, 1.55, 0);
+  const pistons = [];
+  for (const sx of [-0.62, 0.62]) for (const sz of [-0.62, 0.62]) {
+    add(new THREE.BoxGeometry(0.16, 1.35, 0.16), mats.dark, sx, 1.2, sz);
+    const cylinder = add(new THREE.CylinderGeometry(0.07, 0.09, 0.72, 10), mats.steel, sx, 1.63, sz);
+    pistons.push(cylinder);
+  }
   const gear = new THREE.Group();
   gear.position.set(0, 1.95, 0);
   group.add(gear);
@@ -1011,8 +1001,7 @@ function buildConstructor(mats) {
     tooth.position.set(Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0);
     gear.add(tooth);
   }
-  const smokePorts = addPipework(group, mats, 1.62);
-  return { group, lampMat: mats.lamp, smokePorts, smokeT: 0, gear };
+  return { group, lampMat: mats.lamp, smokePorts: [[-0.55, 2.02, -0.55], [0.55, 2.02, 0.55]], smokeT: 0, gear, press, pistons, pressPhase: 0 };
 }
 
 function buildContainer(mats) {
@@ -1025,8 +1014,6 @@ function buildContainer(mats) {
   add(new THREE.BoxGeometry(0.06, 0.5, 0.9), mats.lamp, 0.87, 0.9, 0);
   addPort(group, mats, 1);
   addPort(group, mats, -1);
-  addOutputArrow(group, mats, 1.7);
-  addInputArrow(group, mats, 1.7);
   addFrame(group, mats, 1.7);
   addDetails(group, mats, 0.85, 1.7);
   const smokePorts = addPipework(group, mats, 1.7);
@@ -1559,6 +1546,10 @@ function updateFurnaces(dt) {
       }
     }
     tickSmoke(f, dt, !!f.current);
+    if (f.lava) {
+      f.lava.opacity = 0.82 + Math.sin(simTime * 8) * 0.1;
+      f.lava.emissiveIntensity = f.current ? 2.5 + Math.sin(simTime * 6) * 0.4 : 1.25;
+    }
     f.lampMat.emissive.setHex(f.current ? 0xff7a1a : 0x2a1100);
   }
 }
@@ -1588,7 +1579,17 @@ function updateConstructors(dt) {
       }
     }
     if (c.gear && c.current) c.gear.rotation.z -= dt * 2;
-    tickSmoke(c, dt, !!c.current);
+    const phase = c.current ? (c.timer / r.time) % 1 : 0;
+    const stroke = c.current ? Math.sin(phase * Math.PI * 4) ** 2 : 0;
+    if (c.press) c.press.position.y = 1.55 - stroke * 0.36;
+    for (const piston of c.pistons || []) piston.position.y = 1.63 - stroke * 0.28;
+    if (c.current && phase > 0.46 && phase < 0.52 && (!c.lastPuff || c.lastPuff !== Math.floor(c.timer / r.time))) {
+      c.lastPuff = Math.floor(c.timer / r.time);
+      spawnSmoke(c, c.smokePorts[0]);
+      spawnSmoke(c, c.smokePorts[1]);
+    } else if (!c.current) {
+      c.lastPuff = null;
+    }
     c.lampMat.emissive.setHex(c.current ? 0x3ea8ff : 0x0a1a2a);
   }
 }
@@ -1903,7 +1904,7 @@ for (const t of TOOL_ROWS) {
   row.type = 'button';
   row.className = 'tool-row';
   row.title = `${t.name} (touche ${t.letter})`;
-  row.innerHTML = `<kbd class="kbd">${t.letter}</kbd><span class="name">${t.name}</span><span class="placed">0</span><span class="stock">×0</span>`;
+  row.innerHTML = `<kbd class="kbd">${t.letter}</kbd><span class="icon icon-${t.key}"></span><span class="name">${t.name}</span><span class="placed">0</span><span class="stock">×0</span>`;
   row.addEventListener('click', () => toggleMode(t.key));
   machineList.appendChild(row);
   toolRows[t.key] = row;
