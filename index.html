@@ -90,6 +90,27 @@
             animation-duration: 28s;
         }
 
+        .bg-cables {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            pointer-events: none;
+            opacity: .38;
+            filter: drop-shadow(0 0 8px rgba(0, 224, 138, .2));
+        }
+
+        .bg-cables path {
+            fill: none;
+            stroke-linecap: round;
+            stroke-width: 7;
+            vector-effect: non-scaling-stroke;
+        }
+
+        .bg-cables path:nth-child(1) { stroke: #07131f; }
+        .bg-cables path:nth-child(2) { stroke: rgba(0, 224, 138, .62); stroke-width: 3; }
+        .bg-cables path:nth-child(3) { stroke: rgba(56, 189, 248, .48); stroke-width: 3; }
+        .bg-cables circle { fill: #0a0c10; stroke: var(--accent); stroke-width: 2; }
+
         @keyframes drift {
             from { transform: translate(0, 0) scale(1); }
             to { transform: translate(70px, 50px) scale(1.12); }
@@ -1265,6 +1286,15 @@
 
     <div class="bg-photo" aria-hidden="true"></div>
     <div class="bg-orbs" aria-hidden="true"><span></span><span></span><span></span></div>
+    <svg class="bg-cables" viewBox="0 0 1600 1100" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M-40 230 C220 120 310 390 540 300 S900 120 1130 250 S1440 500 1640 360"/>
+        <path d="M-40 250 C230 140 320 410 548 318 S908 145 1138 270 S1445 515 1640 380"/>
+        <path d="M-20 920 C220 1030 370 760 620 820 S900 1020 1160 790 S1450 650 1630 730"/>
+        <circle cx="542" cy="300" r="9"/>
+        <circle cx="1130" cy="250" r="9"/>
+        <circle cx="620" cy="820" r="9"/>
+        <circle cx="1160" cy="790" r="9"/>
+    </svg>
 
     <main class="page">
         <header class="hero">
