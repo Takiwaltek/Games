@@ -811,6 +811,24 @@
             font-size: 0.85rem;
         }
 
+        .chat-metrics {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px 12px;
+        }
+
+        .chat-visitors::before {
+            content: "";
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            margin-right: 6px;
+            background: var(--accent);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 224, 138, .7);
+        }
+
         .chat-log {
             display: flex;
             flex-direction: column;
@@ -1226,7 +1244,10 @@
         <section class="steam chat" id="tchat" aria-labelledby="chat-title">
             <div class="steam-head">
                 <h2 class="steam-title" id="chat-title">Tchat</h2>
-                <span class="steam-updated">Ouvert à tous, 40 derniers messages</span>
+                <div class="chat-metrics">
+                    <span class="steam-updated" id="chat-summary">Ouvert à tous, 40 derniers messages</span>
+                    <span class="steam-updated chat-visitors" id="chat-visitors">Connexion...</span>
+                </div>
             </div>
             <div class="chat-body">
                 <div class="chat-bar">
@@ -2256,6 +2277,8 @@
         const nameForm = document.getElementById('chat-name-form');
         const nameInput = document.getElementById('chat-name');
         const pseudoError = document.getElementById('pseudo-error');
+        const chatSummary = document.getElementById('chat-summary');
+        const visitorCountEl = document.getElementById('chat-visitors');
 
         let pseudo = localStorage.getItem('chat-pseudo') || '';
         let isChatAdmin = false;
@@ -2353,7 +2376,7 @@
 
             const atBottom = logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 60;
             logEl.append(row);
-            while (logEl.children.length > MAX_MESSAGES) logEl.firstElementChild.remove();
+            if (!isChatAdmin) while (logEl.children.length > MAX_MESSAGES) logEl.firstElementChild.remove();
             if (atBottom) logEl.scrollTop = logEl.scrollHeight;
         }
 
@@ -2368,20 +2391,82 @@
             const firebaseAuth = auth.getAuth(app);
             const chatRef = db.ref(database, 'chat');
             const recent = db.query(chatRef, db.orderByKey(), db.limitToLast(MAX_MESSAGES));
+            let chatSubscriptions = [];
+            let totalMessageCount = 0;
 
-            db.onChildAdded(recent, snap => addMessage(snap.key, snap.val()), () => {
-                statusEl.textContent = 'Connexion au tchat impossible pour le moment.';
+            function refreshChatSummary() {
+                chatSummary.textContent = isChatAdmin
+                    ? `Archive complète · ${totalMessageCount} message${totalMessageCount > 1 ? 's' : ''}`
+                    : `40 derniers messages · ${totalMessageCount} au total`;
+            }
+
+            function watchChat(allMessages) {
+                chatSubscriptions.forEach(unsubscribe => unsubscribe());
+                chatSubscriptions = [];
+                logEl.replaceChildren();
+                const source = allMessages ? chatRef : recent;
+                chatSubscriptions.push(db.onChildAdded(source, snap => addMessage(snap.key, snap.val()), () => {
+                    statusEl.textContent = 'Connexion au tchat impossible pour le moment.';
+                }));
+                chatSubscriptions.push(db.onChildRemoved(source, snap => {
+                    const row = logEl.querySelector(`[data-message-id="${CSS.escape(snap.key)}"]`);
+                    if (row) row.remove();
+                }));
+                chatSubscriptions.push(db.onChildChanged(source, snap => {
+                    const row = logEl.querySelector(`[data-message-id="${CSS.escape(snap.key)}"]`);
+                    const message = snap.val();
+                    const text = row?.querySelector('.chat-msg-text');
+                    if (text && message) text.textContent = ' ' + String(message.text || '');
+                }));
+            }
+
+            db.onValue(chatRef, snap => {
+                totalMessageCount = snap.exists() ? snap.size : 0;
+                refreshChatSummary();
             });
-            db.onChildRemoved(recent, snap => {
-                const row = logEl.querySelector(`[data-message-id="${CSS.escape(snap.key)}"]`);
-                if (row) row.remove();
+
+            const connectedRef = db.ref(database, '.info/connected');
+            let presenceRef = null;
+            let presenceTimer = null;
+            let presenceConnectedUnsubscribe = null;
+
+            function stopPresence() {
+                if (presenceTimer) clearInterval(presenceTimer);
+                presenceTimer = null;
+                if (presenceConnectedUnsubscribe) presenceConnectedUnsubscribe();
+                presenceConnectedUnsubscribe = null;
+            }
+
+            function startPresence(user) {
+                stopPresence();
+                presenceRef = db.ref(database, 'presence/' + user.uid);
+                const heartbeat = () => db.set(presenceRef, {
+                    active: true,
+                    lastSeen: db.serverTimestamp()
+                }).catch(() => {
+                    visitorCountEl.textContent = 'Présence indisponible';
+                });
+                presenceConnectedUnsubscribe = db.onValue(connectedRef, snap => {
+                    if (!snap.val()) return;
+                    db.onDisconnect(presenceRef).remove();
+                    heartbeat();
+                });
+                presenceTimer = setInterval(heartbeat, 25000);
+            }
+
+            db.onValue(db.ref(database, 'presence'), snap => {
+                const now = Date.now();
+                let count = 0;
+                snap.forEach(child => {
+                    const value = child.val();
+                    if (value?.active === true && typeof value.lastSeen === 'number' && now - value.lastSeen < 65000) count++;
+                });
+                visitorCountEl.textContent = `${count} visiteur${count > 1 ? 's' : ''} en ligne`;
+            }, () => {
+                visitorCountEl.textContent = 'Présence indisponible';
             });
-            db.onChildChanged(recent, snap => {
-                const row = logEl.querySelector(`[data-message-id="${CSS.escape(snap.key)}"]`);
-                const message = snap.val();
-                const text = row?.querySelector('.chat-msg-text');
-                if (text && message) text.textContent = ' ' + String(message.text || '');
-            });
+
+            watchChat(false);
 
             logEl.addEventListener('click', event => {
                 const button = event.target.closest('.chat-msg-action');
@@ -2415,8 +2500,18 @@
             });
 
             auth.onAuthStateChanged(firebaseAuth, async user => {
+                if (!user) {
+                    stopPresence();
+                    try {
+                        await auth.signInAnonymously(firebaseAuth);
+                    } catch {
+                        visitorCountEl.textContent = 'Présence indisponible';
+                    }
+                    return;
+                }
+                startPresence(user);
                 isChatAdmin = false;
-                if (user) {
+                if (!user.isAnonymous) {
                     try {
                         const probeRef = db.ref(database, 'adminProbe/' + user.uid);
                         await db.set(probeRef, true);
@@ -2426,6 +2521,8 @@
                     }
                 }
                 adminBtn.textContent = isChatAdmin ? 'Déconnexion admin' : 'Administration';
+                watchChat(isChatAdmin);
+                refreshChatSummary();
                 logEl.querySelectorAll('.chat-msg-action').forEach(button => {
                     button.hidden = !isChatAdmin;
                 });
@@ -2435,7 +2532,7 @@
             adminBtn.addEventListener('click', async () => {
                 showError('');
                 try {
-                    if (firebaseAuth.currentUser) {
+                    if (firebaseAuth.currentUser && !firebaseAuth.currentUser.isAnonymous) {
                         await auth.signOut(firebaseAuth);
                     } else {
                         await loadGoogleIdentityServices();
