@@ -31,7 +31,7 @@ Le workflow `.github/workflows/pages.yml` publie le dépôt sur GitHub Pages :
 - chaque jour à 06 h UTC ;
 - en lancement manuel.
 
-Avant la publication, `scripts/fetch-steam-news.mjs` génère le fil des nouveautés Steam.
+Avant la publication, `scripts/fetch-steam-news.mjs` génère le fil des nouveautés Steam de construction, automatisation, gestion et construction de villes. Les jeux à 20 € ou plus sont prioritaires, puis les nouveautés à 10 € minimum complètent le bandeau.
 
 ## Administration du tchat
 
