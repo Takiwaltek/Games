@@ -148,6 +148,13 @@
             padding: 28px 20px 48px;
         }
 
+        .hero-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            align-items: stretch;
+            gap: 18px;
+        }
+
         @keyframes fadeUp {
             from { opacity: 0; transform: translateY(18px); }
             to { opacity: 1; transform: none; }
@@ -221,6 +228,104 @@
 
         .hero.is-3d .hero-floor {
             display: none;
+        }
+
+        .pip-terminal {
+            position: relative;
+            min-width: 0;
+            padding: 31px 16px 16px;
+            overflow: hidden;
+            color: #86ff9c;
+            background:
+                radial-gradient(circle at 50% 20%, rgba(92, 255, 119, 0.15), transparent 58%),
+                #07100a;
+            border: 5px solid #282f2a;
+            border-radius: 22px;
+            box-shadow:
+                inset 0 0 0 2px #59635b,
+                inset 0 0 34px rgba(0, 255, 73, 0.18),
+                0 14px 34px rgba(0, 0, 0, 0.55);
+            font-family: "Courier New", monospace;
+            text-shadow: 0 0 8px rgba(101, 255, 128, 0.75);
+            animation: fadeUp 0.7s ease-out 0.12s backwards;
+        }
+
+        .pip-terminal::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.12) 0,
+                rgba(0, 0, 0, 0.12) 1px,
+                transparent 1px,
+                transparent 4px
+            );
+        }
+
+        .pip-terminal::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            border-radius: 15px;
+            box-shadow: inset 0 0 45px rgba(0, 0, 0, 0.8);
+        }
+
+        .terminal-handle {
+            position: absolute;
+            top: 8px;
+            left: 50%;
+            width: 76px;
+            height: 13px;
+            border: 4px solid #4f5851;
+            border-bottom: 0;
+            border-radius: 12px 12px 0 0;
+            transform: translateX(-50%);
+        }
+
+        .terminal-screen {
+            position: relative;
+            z-index: 1;
+            height: 100%;
+            min-height: 150px;
+            padding: 14px 13px 12px;
+            border: 2px solid #315d37;
+            border-radius: 9px;
+            background: rgba(0, 22, 5, 0.82);
+            box-shadow: inset 0 0 24px rgba(45, 255, 83, 0.18);
+        }
+
+        .terminal-heading {
+            margin: 0 0 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(134, 255, 156, 0.7);
+            font-size: 0.78rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        .terminal-line {
+            margin: 0 0 7px;
+            font-size: 0.68rem;
+            line-height: 1.55;
+        }
+
+        .terminal-line strong {
+            display: block;
+            color: #c0ffca;
+            font-weight: 700;
+        }
+
+        .terminal-cursor::after {
+            content: "█";
+            margin-left: 4px;
+            animation: terminalBlink 1s steps(1) infinite;
+        }
+
+        @keyframes terminalBlink {
+            50% { opacity: 0; }
         }
 
         @keyframes floor {
@@ -1231,6 +1336,11 @@
             .page {
                 padding: 20px 14px 36px;
             }
+
+            .hero-row {
+                grid-template-columns: 1fr;
+            }
+
             .dock {
                 display: grid;
                 grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -1320,19 +1430,20 @@
     </svg>
 
     <main class="page">
-        <header class="hero">
-            <div class="hero-text">
-                <h1 class="logo">Atelier de Takiwaltek</h1>
-            </div>
-            <div class="hero-bg" aria-hidden="true">
-                <canvas class="hero-canvas" id="hero-3d" aria-hidden="true"></canvas>
-                <div class="hero-floor"></div>
-            </div>
-            <nav class="dock" aria-label="Liens et jeux">
+        <div class="hero-row">
+            <header class="hero">
+                <div class="hero-text">
+                    <h1 class="logo">Atelier de Takiwaltek</h1>
+                </div>
+                <div class="hero-bg" aria-hidden="true">
+                    <canvas class="hero-canvas" id="hero-3d" aria-hidden="true"></canvas>
+                    <div class="hero-floor"></div>
+                </div>
+                <nav class="dock" aria-label="Liens et jeux">
                 <a class="tile" href="https://www.youtube.com/@takiwaltek" target="_blank" rel="noopener">Vidéos</a>
                 <a class="tile" href="https://soundcloud.com/takiwalte" target="_blank" rel="noopener">Son</a>
                 <details class="sat-menu">
-                    <summary class="tile"><span class="menu-title">Ressources</span></summary>
+                    <summary class="tile"><span class="menu-title">Liens utiles</span></summary>
                     <div class="sat-menu-list">
                         <a href="https://www.caracterespeciaux.com/" target="_blank" rel="noopener">Caractères</a>
                         <a href="https://www.dafont.com/fr/" target="_blank" rel="noopener">Polices</a>
@@ -1359,8 +1470,20 @@
                         <a href="./1/index.html" title="NEON//REVOLUTION, jeu d'idle">NEON</a>
                     </div>
                 </details>
-            </nav>
-        </header>
+                </nav>
+            </header>
+
+            <aside class="pip-terminal" aria-labelledby="terminal-title">
+                <span class="terminal-handle" aria-hidden="true"></span>
+                <div class="terminal-screen">
+                    <h2 class="terminal-heading" id="terminal-title">Terminal du chantier // 01</h2>
+                    <p class="terminal-line"><strong>&gt; VERSION DE CONSTRUCTION</strong>Le site est encore en développement.</p>
+                    <p class="terminal-line"><strong>&gt; ÉCHÉANCE ESTIMÉE</strong>Environ un an de travail supplémentaire.</p>
+                    <p class="terminal-line"><strong>&gt; DERNIÈRE MISE À JOUR</strong>Menus réparés et suivis du pointeur améliorés.</p>
+                    <p class="terminal-line terminal-cursor">&gt; L'ATELIER ÉVOLUE...</p>
+                </div>
+            </aside>
+        </div>
 
         <section class="steam" id="steam" aria-labelledby="steam-title">
             <div class="steam-head">
@@ -1919,16 +2042,14 @@
             let halfH = 1;
             let mx = 0;
             let my = 0;
-            hero.addEventListener('pointermove', e => {
+            document.addEventListener('pointermove', e => {
                 const r = hero.getBoundingClientRect();
                 mx = ((e.clientX - r.left) / r.width) * 2 - 1;
                 my = 1 - ((e.clientY - r.top) / r.height) * 2;
+                lastMove = performance.now() / 1000;
             });
             // Dernier mouvement de souris sur la page (en secondes, même base que frame)
             let lastMove = -Infinity;
-            document.addEventListener('pointermove', () => {
-                lastMove = performance.now() / 1000;
-            });
 
             // Moto façon TRON : elle roule sur les lignes de la grille et laisse une traînée
             const BIKE_SPEED = 2.2;
