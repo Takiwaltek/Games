@@ -1832,8 +1832,8 @@
             root.position.y = 0.1;
             const helmetMat = new THREE.MeshStandardMaterial({ color: 0x2b3550, metalness: 0.25, roughness: 0.4 });
             const trimMat = new THREE.MeshBasicMaterial({ color: 0x00e08a });
-            const outlineMat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide });
-            // Contour blanc : même forme que la pièce, un peu plus grande, vue uniquement par l'arrière
+            const outlineMat = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.BackSide });
+            // Contour noir fin : même forme que la pièce, légèrement agrandie sur sa face arrière
             const outlineOf = (mesh, k) => {
                 const edge = new THREE.Mesh(mesh.geometry, outlineMat);
                 edge.position.copy(mesh.position);
@@ -1842,7 +1842,7 @@
                 return edge;
             };
             const visorMat = new THREE.MeshStandardMaterial({
-                color: 0x0b3b2e, metalness: 0.9, roughness: 0.1, emissive: 0x00e08a, emissiveIntensity: 0.4,
+                color: 0x03110d, metalness: 0.9, roughness: 0.08, emissive: 0x003e28, emissiveIntensity: 0.25,
             });
             const light = new THREE.PointLight(0xffffff, 2, 6);
             light.position.set(0.5, 0.5, 1.2);
@@ -1862,7 +1862,7 @@
             }
             const helmet = new THREE.Mesh(new THREE.LatheGeometry(domeProfile, 40), helmetMat);
             root.add(helmet);
-            root.add(outlineOf(helmet, 1.07));
+            root.add(outlineOf(helmet, 1.035));
 
             // Visière : calotte avant qui couvre les yeux, face à +Z
             const visor = new THREE.Mesh(
@@ -1871,13 +1871,13 @@
             );
             visor.scale.set(1, 1.1, 1);
             root.add(visor);
-            root.add(outlineOf(visor, 1.04));
+            root.add(outlineOf(visor, 1.02));
 
             // Yeux ronds pendant le suivi, arcs souriants au repos
             const eyeMat = new THREE.MeshBasicMaterial({ color: 0x7dffc8 });
             const eyes = [];
             for (const sx of [-1, 1]) {
-                const round = new THREE.Mesh(new THREE.SphereGeometry(0.03, 12, 8), eyeMat);
+                const round = new THREE.Mesh(new THREE.CircleGeometry(0.03, 24), eyeMat);
                 round.position.set(sx * 0.07, 0.03, 0.2);
                 const smile = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.011, 6, 14, Math.PI), eyeMat);
                 smile.position.set(sx * 0.07, 0.01, 0.2);
@@ -1886,31 +1886,40 @@
                 eyes.push({ round, smile });
             }
 
-            const band = new THREE.Mesh(new THREE.TorusGeometry(0.205, 0.012, 8, 40), trimMat);
-            band.rotation.x = Math.PI / 2;
-            root.add(band);
-
             const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.12, 0.2, 16), helmetMat);
             neck.position.y = -0.27;
             root.add(neck);
-            root.add(outlineOf(neck, 1.12));
+            root.add(outlineOf(neck, 1.05));
 
             const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 28), helmetMat);
             base.position.y = -0.4;
             root.add(base);
-            root.add(outlineOf(base, 1.08));
+            root.add(outlineOf(base, 1.04));
             const baseTrim = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.01, 8, 32), trimMat);
             baseTrim.rotation.x = Math.PI / 2;
             baseTrim.position.y = -0.375;
             root.add(baseTrim);
 
             let happy = 0;
-            function update(t, idle) {
-                happy += ((idle ? 1 : 0) - happy) * 0.12;
-                for (const { round, smile } of eyes) {
-                    round.scale.setScalar(1 - happy);
+            function update(t, idle, mood) {
+                const isHappy = idle && !mood;
+                happy += ((isHappy ? 1 : 0) - happy) * 0.12;
+                eyes.forEach(({ round, smile }, index) => {
+                    const surprised = mood === "surprised";
+                    const impatient = mood === "impatient";
+                    const angry = mood === "angry";
+                    const side = index === 0 ? -1 : 1;
+                    const blink = impatient && Math.sin(t * 8 + index * 0.8) > 0.82;
+                    round.scale.set(
+                        (1 - happy) * (surprised ? 1.2 : 1),
+                        (1 - happy) * (blink ? 0.18 : surprised ? 1.35 : angry ? 0.72 : 1),
+                        1 - happy
+                    );
+                    round.rotation.z = angry ? side * -0.34 : 0;
+                    round.position.x = side * 0.07 + (impatient ? Math.sin(t * 2.5) * 0.008 : 0);
+                    round.position.y = surprised ? 0.045 : 0.03;
                     smile.scale.setScalar(happy);
-                }
+                });
             }
 
             return { root, update };
@@ -1967,6 +1976,8 @@
             let halfH = 1;
             let mx = 0;
             let my = 0;
+            let linkHoverStarted = 0;
+            let angryUntil = 0;
             document.addEventListener('pointermove', e => {
                 const r = hero.getBoundingClientRect();
                 mx = ((e.clientX - r.left) / r.width) * 2 - 1;
@@ -1975,6 +1986,26 @@
             });
             // Dernier mouvement de souris sur la page (en secondes, même base que frame)
             let lastMove = -Infinity;
+            hero.querySelectorAll('.tile').forEach(tile => {
+                tile.addEventListener('pointerenter', () => {
+                    linkHoverStarted = performance.now() / 1000;
+                });
+                tile.addEventListener('pointerleave', () => {
+                    linkHoverStarted = 0;
+                });
+            });
+            hero.addEventListener('pointerdown', event => {
+                if (event.target.closest('.tile')) return;
+                const projected = new THREE.Vector3();
+                head.root.getWorldPosition(projected);
+                projected.project(camera);
+                const bounds = hero.getBoundingClientRect();
+                const headX = bounds.left + (projected.x + 1) * bounds.width / 2;
+                const headY = bounds.top + (1 - projected.y) * bounds.height / 2;
+                if (Math.hypot(event.clientX - headX, event.clientY - headY) < 58) {
+                    angryUntil = performance.now() / 1000 + 2.5;
+                }
+            });
 
             // Moto façon TRON : elle roule sur les lignes de la grille et laisse une traînée
             const BIKE_SPEED = 2.2;
@@ -2157,6 +2188,12 @@
 
             function frame() {
                 const t = performance.now() / 1000;
+                const mood = t < angryUntil
+                    ? "angry"
+                    : linkHoverStarted
+                        ? (t - linkHoverStarted > 1.2 ? "impatient" : "surprised")
+                        : "";
+                hero.dataset.pioneerMood = mood || "neutral";
                 // Rotation continue sur elle-même, inclinaison fixe
                 group.rotation.y = t * 0.6;
                 group.rotation.x = 0.2;
@@ -2169,7 +2206,12 @@
                 head.root.rotation.y += (yaw - head.root.rotation.y) * 0.12;
                 head.root.rotation.x += (pitch - head.root.rotation.x) * 0.12;
                 machine.update(t);
-                head.update(t, idle);
+                head.update(t, idle, mood);
+                head.root.rotation.z += ((mood === "angry"
+                    ? Math.sin(t * 26) * 0.13
+                    : mood === "impatient"
+                        ? Math.sin(t * 7) * 0.04
+                        : 0) - head.root.rotation.z) * 0.2;
                 grid.position.z = (t * SCROLL_SPEED) % 1;
                 updateBikes(Math.min(0.05, t - lastT), t * SCROLL_SPEED);
                 lastT = t;
