@@ -1873,7 +1873,7 @@
             root.add(visor);
             root.add(outlineOf(visor, 1.04));
 
-            // Yeux ronds au repos, arcs souriants (∩) pendant le coucou et le nettoyage
+            // Yeux ronds pendant le suivi, arcs souriants au repos
             const eyeMat = new THREE.MeshBasicMaterial({ color: 0x7dffc8 });
             const eyes = [];
             for (const sx of [-1, 1]) {
@@ -1904,84 +1904,9 @@
             baseTrim.position.y = -0.375;
             root.add(baseTrim);
 
-            // Bras droit : épaule, coude et main. La main balaie le dessus du bouton, le coude se plie seul.
-            const UPPER = 0.2;
-            const FORE = 0.2;
-            const arm = new THREE.Group();
-            arm.position.set(0.2, -0.2, 0);
-            root.add(arm);
-            const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, UPPER - 0.07, 4, 8), helmetMat);
-            upper.position.y = -UPPER / 2;
-            arm.add(upper);
-            arm.add(outlineOf(upper, 1.25));
-            const elbow = new THREE.Group();
-            elbow.position.y = -UPPER;
-            arm.add(elbow);
-            const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.032, FORE - 0.064, 4, 8), helmetMat);
-            forearm.position.y = -FORE / 2;
-            elbow.add(forearm);
-            elbow.add(outlineOf(forearm, 1.25));
-            const hand = new THREE.Group();
-            hand.position.y = -FORE;
-            elbow.add(hand);
-            // Contour blanc de la main : une coque en face arrière, un peu plus grande
-            const addHandPart = (geo, pos, rotZ, edgeScale) => {
-                const part = new THREE.Group();
-                part.position.copy(pos);
-                part.rotation.z = rotZ;
-                const edge = new THREE.Mesh(geo, outlineMat);
-                edge.scale.setScalar(edgeScale);
-                const fill = new THREE.Mesh(geo, trimMat);
-                part.add(edge, fill);
-                hand.add(part);
-            };
-            addHandPart(new THREE.SphereGeometry(0.05, 12, 8), new THREE.Vector3(0, 0, 0), 0, 1.22);
-            addHandPart(new THREE.CapsuleGeometry(0.014, 0.04, 4, 6), new THREE.Vector3(-0.04, 0.01, 0.01), 0.6, 1.3);
-
-            // Cycle de 7 s : coucou (deux balancements) au début quand la souris bouge.
-            // Souris immobile : la main balaie le dessus du bouton, épaule et coude suivent ce mouvement.
-            const TAP_PERIOD = 7;
-            const WAVE_DURATION = 2.4;
-            const WIPE_PERIOD = 1.6;
-            const WIPE_CX = 0.22;
-            const WIPE_R = 0.17;
-            const WIPE_Y = -0.39;
-            let hold = 0;
             let happy = 0;
-            // Repos : bras à plat sur le côté. Coucou : bras levé.
-            const REST_SHOULDER = 1.3;
-            const REST_TOTAL = 1.15;
-            const WAVE_SHOULDER = 1.9;
-            const WAVE_TOTAL = 2.5;
-            // Épaule et coude qui placent la main au point (x, y) du pionnier
-            function reach(x, y) {
-                const dx = x - arm.position.x;
-                const dy = y - arm.position.y;
-                const r = Math.min(Math.max(Math.hypot(dx, dy), 1e-4), UPPER + FORE - 1e-4);
-                const phi = Math.atan2(dx, -dy);
-                const alpha = Math.acos(THREE.MathUtils.clamp((UPPER * UPPER + r * r - FORE * FORE) / (2 * UPPER * r), -1, 1));
-                const shoulder = phi + alpha;
-                const ex = arm.position.x + UPPER * Math.sin(shoulder);
-                const ey = arm.position.y - UPPER * Math.cos(shoulder);
-                const forearmAngle = Math.atan2(x - ex, -(y - ey));
-                return { shoulder, elbow: forearmAngle - shoulder };
-            }
             function update(t, idle) {
-                hold += ((idle ? 1 : 0) - hold) * 0.08;
-                const c = t % TAP_PERIOD;
-                const waving = c < WAVE_DURATION;
-                const lift = waving ? Math.sin((c / WAVE_DURATION) * Math.PI) : 0;
-                const swing = waving ? Math.sin((c / WAVE_DURATION) * Math.PI * 4) : 0;
-                const wipeX = WIPE_CX + WIPE_R * Math.sin((t / WIPE_PERIOD) * Math.PI * 2);
-                const target = reach(wipeX, WIPE_Y);
-                const waveShoulder = REST_SHOULDER + (WAVE_SHOULDER - REST_SHOULDER) * lift;
-                const waveElbow = REST_TOTAL + (WAVE_TOTAL + swing * 0.35 - REST_TOTAL) * lift - waveShoulder;
-                const shoulder = waveShoulder + (target.shoulder - waveShoulder) * hold;
-                const elbowAngle = waveElbow + (target.elbow - waveElbow) * hold;
-                arm.rotation.z = shoulder;
-                arm.rotation.x = hold * 0.35;
-                elbow.rotation.z = elbowAngle;
-                happy += (Math.max(lift, hold) - happy) * 0.2;
+                happy += ((idle ? 1 : 0) - happy) * 0.12;
                 for (const { round, smile } of eyes) {
                     round.scale.setScalar(1 - happy);
                     smile.scale.setScalar(happy);
